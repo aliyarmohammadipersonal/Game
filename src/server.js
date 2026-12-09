@@ -11,6 +11,14 @@ const { Game, MAX_PLAYERS } = require('./game.js');
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const FONT_DIR = path.join(__dirname, '..', 'node_modules', '@fontsource', 'vazirmatn', 'files');
+const THREE_BUILD_DIR = path.join(__dirname, '..', 'node_modules', 'three', 'build');
+const THREE_ADDONS_DIR = path.join(__dirname, '..', 'node_modules', 'three', 'examples', 'jsm');
+
+function sendFromBase(res, basePath, relPath) {
+  const resolved = path.normalize(path.join(basePath, relPath));
+  if (!resolved.startsWith(basePath)) { res.writeHead(403); res.end(); return; }
+  sendFile(res, resolved);
+}
 const TICK = 1000 / 30;
 
 const MIME = {
@@ -190,6 +198,14 @@ const server = http.createServer(async (req, res) => {
       json(res, 400, { t: 'error', msg: String(e.message || e) });
       return;
     }
+  }
+
+  /* --- کتابخانه Three.js --- */
+  if (urlPath.startsWith('/vendor/addons/')) {
+    return sendFromBase(res, THREE_ADDONS_DIR, urlPath.slice('/vendor/addons/'.length));
+  }
+  if (urlPath.startsWith('/vendor/')) {
+    return sendFromBase(res, THREE_BUILD_DIR, urlPath.slice('/vendor/'.length));
   }
 
   /* --- فایل‌های استاتیک --- */

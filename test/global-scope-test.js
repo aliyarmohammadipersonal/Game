@@ -20,11 +20,11 @@ const dom = new JSDOM(html, {
   runScripts: 'outside-only',
 });
 
-// اسکریپت inline هدر (گزارش‌گر خطا) در outside-only اجرا نمی‌شود — دستی اجرا می‌کنیم
-const inlineMatch = html.match(/<script>([\s\S]*?)<\/script>/);
+// اسکریپت‌های inline هدر (آمادگی 3D و گزارش‌گر خطا) در outside-only اجرا نمی‌شوند — دستی اجرا می‌کنیم
+const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 
 try {
-  if (inlineMatch) dom.window.eval(inlineMatch[1]);
+  for (const m of inlineScripts) dom.window.eval(m[1]);
   dom.window.eval(combined);
 } catch (e) {
   console.log('❌ تعارض scope سراسری: ' + e.message);
@@ -43,7 +43,7 @@ if (typeof dom.window.__fatal !== 'function') problems.push('گزارش‌گر �
 const btn = dom.window.document.getElementById('playBtn');
 if (!btn) problems.push('دکمه playBtn نیست');
 const log = dom.window.document.getElementById('connLog');
-if (!log || log.hidden || !log.textContent.includes('نسخه ۳')) {
+if (!log || log.hidden || !log.textContent.includes('نسخه ۴')) {
   problems.push('نشانگر نسخه صفحه در تاریخچه نیست — یعنی main تا انتها اجرا نشده');
 }
 
@@ -53,5 +53,5 @@ if (problems.length) {
   process.exit(1);
 }
 
-console.log('✅ اسکریپت‌ها در scope سراسری مشترک بدون تعارض لود شدند (نسخه ۳ فعال)');
+console.log('✅ اسکریپت‌ها در scope سراسری مشترک بدون تعارض لود شدند (نسخه ۴ فعال)');
 process.exit(0);

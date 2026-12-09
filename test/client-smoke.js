@@ -23,6 +23,9 @@ const dom = new JSDOM(html, {
 
 const { window} = dom;
 
+// در تست‌ها گرافیک 2D اجرا می‌شود (jsdom وب‌گل ندارد)
+window.__FORCE_2D = true;
+
 // حالت NO_STORAGE: شبیه‌سازی iframe مسدود — باید با وجود خطای storage هم بازی شروع شود
 if (process.env.NO_STORAGE) {
   window.localStorage.getItem = function () {

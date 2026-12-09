@@ -23,6 +23,10 @@ const dom = new JSDOM(html, {
 });
 
 const { window } = dom;
+
+// در تست‌ها گرافیک 2D اجرا می‌شود (jsdom وب‌گل ندارد)
+window.__FORCE_2D = true;
+
 window.addEventListener('error', (e) => errors.push('window.error: ' + (e.error && e.error.stack || e.message)));
 
 /* Canvas ساختگی */

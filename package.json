@@ -5,11 +5,12 @@
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "test": "node test/global-scope-test.js && node test/game.test.js && node test/client-smoke.js && NO_STORAGE=1 node test/client-smoke.js && node test/client-fallback-smoke.js",
+    "test": "cp public/js/renderer3d.js /tmp/renderer3d-check.mjs && node --check /tmp/renderer3d-check.mjs && node test/global-scope-test.js && node test/game.test.js && node test/client-smoke.js && NO_STORAGE=1 node test/client-smoke.js && node test/client-fallback-smoke.js",
     "test:bot": "node test/bot.js"
   },
   "dependencies": {
     "@fontsource/vazirmatn": "^5.3.1",
+    "three": "^0.187.0",
     "ws": "^8.23.1"
   },
   "devDependencies": {

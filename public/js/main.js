@@ -15,7 +15,25 @@ const playBtn = $('playBtn');
 const audio = new GameAudio();
 const net = new Net();
 window.__net = net;
-const rend = new Renderer(canvas);
+/* رندرر هنگام ورود به بازی ساخته می‌شود (3D با fallback به 2D) */
+let rend = null;
+
+function ensureRenderer() {
+  if (rend) return rend;
+  if (!window.__FORCE_2D && typeof window.__createRenderer3D === 'function') {
+    try {
+      rend = window.__createRenderer3D(canvas);
+      logConn('گرافیک سه‌بعدی فعال شد ✓');
+      return rend;
+    } catch (e) {
+      logConn('3D در دسترس نیست (' + (e && e.message ? e.message : e) + ') — حالت 2D');
+    }
+  } else if (!window.__FORCE_2D) {
+    logConn('کتابخانه 3D لود نشد — حالت 2D');
+  }
+  rend = new Renderer(canvas);
+  return rend;
+}
 
 /* ---------- وضعیت ---------- */
 
@@ -90,7 +108,7 @@ net.on('fail', (m) => {
   playBtn.disabled = false;
 });
 
-net.on('init', () => {
+net.on('init', async () => {
   setStatus('');
   playBtn.disabled = false;
   lobby.classList.add('hidden');
@@ -99,8 +117,24 @@ net.on('init', () => {
   game.dead = false;
   const me = net.latest ? net.latest.players.find(p => p.id === net.id) : null;
   if (me) { game.pred.x = me.x; game.pred.y = me.y; }
-  rend.cam.x = game.pred.x;
-  rend.cam.y = game.pred.y;
+
+  // صبر کوتاه برای آماده شدن کتابخانه 3D (ماژول deferred است)
+  if (!window.__FORCE_2D && typeof window.__createRenderer3D !== 'function' && window.__threeReady) {
+    setStatus('آماده‌سازی گرافیک سه‌بعدی…');
+    await Promise.race([
+      window.__threeReady,
+      new Promise(r => setTimeout(r, 2500)),
+    ]);
+  }
+  ensureRenderer();
+  if (rend) {
+    rend.mouse.x = game.mouse.x;
+    rend.mouse.y = game.mouse.y;
+    rend.cam.x = game.pred.x;
+    rend.cam.y = game.pred.y;
+  }
+  setStatus('');
+
   audio.spawn();
   requestAnimationFrame(loop);
   setInterval(() => net.ping(), 2000);
@@ -113,6 +147,8 @@ net.on('full', (m) => {
 });
 
 net.on('close', () => {
+  const cross = $('cross3d');
+  if (cross) cross.hidden = true;
   if (!game.started) {
     setStatus('اتصال قطع شد — دوباره تلاش کن', true);
     playBtn.disabled = false;
@@ -330,8 +366,10 @@ window.addEventListener('blur', () => {
 canvas.addEventListener('mousemove', (e) => {
   game.mouse.x = e.clientX;
   game.mouse.y = e.clientY;
-  rend.mouse.x = e.clientX;
-  rend.mouse.y = e.clientY;
+  if (rend) {
+    rend.mouse.x = e.clientX;
+    rend.mouse.y = e.clientY;
+  }
 });
 
 canvas.addEventListener('mousedown', (e) => {
@@ -346,6 +384,12 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 /* ---------- پیش‌بینی حرکت و حلقه اصلی ---------- */
 
 function aimAngle() {
+  if (!rend) return 0;
+  // حالت 3D: پرتو از موس به صفحه زمین
+  if (typeof rend.groundAngle === 'function') {
+    return rend.groundAngle(game.mouse.x, game.mouse.y);
+  }
+  // حالت 2D
   const wx = rend.cam.x - rend.w / 2 + game.mouse.x;
   const wy = rend.cam.y - rend.h / 2 + game.mouse.y;
   return Math.atan2(wy - game.pred.y, wx - game.pred.x);
@@ -399,7 +443,8 @@ function sendInput() {
 }
 
 /* نسخه صفحه — تا مطمئن شویم فایل جدید لود شده (در باکس تاریخچه دیده می‌شود) */
-logConn('نسخه ۳ — صفحه بارگذاری شد ✓');
+logConn('نسخه ۴ — گرافیک سه‌بعدی ✓');
+window.__logConn3d = logConn;
 
 let lastTs = 0;
 

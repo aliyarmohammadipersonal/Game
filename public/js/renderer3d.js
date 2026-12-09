@@ -1,0 +1,774 @@
+/* رندر سه‌بعدی — Three.js
+   کاراکتر: RobotExpressive از ریپازتوری three.js (ساخته Tomás Laulhé / Quaternius — CC0)
+   تکسچرها: از examples/textures ریپازتوری three.js (MIT)
+   هندسه مپ: دقیقاً از OBSTACLES مشترک سرور ساخته می‌شود تا برخوردها صددرصد هماهنگ بمانند */
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
+
+const S = window.SHARED;
+
+/* اگر کاراکتر برعکس به نظر رسید، این عدد را عوض کنید (π یا -π/2) */
+const YAW_OFFSET = 0;
+
+const WALL_H = 22;          // ارتفاع موانع
+const CHAR_H = 30;          // ارتفاع استاندارد کاراکتر
+const BULLET_Y = 15;        // ارتفاع گلوله
+const CAM_OFFSET = new THREE.Vector3(0, 300, 300);
+
+const PU_COLORS = {
+  health: 0xef476f, speed: 0x4ade80, smg: 0x06d6a0,
+  shotgun: 0xf97316, sniper: 0xa78bfa,
+};
+const PU_GLYPH = { health: '+', speed: '⚡', smg: 'M', shotgun: 'S', sniper: 'A' };
+
+const WEAPON_COLORS = {};
+for (const k in S.WEAPONS) WEAPON_COLORS[k] = new THREE.Color(S.WEAPONS[k].color);
+
+function hexNum(hex) { return parseInt(String(hex).replace('#', ''), 16); }
+
+/* برچسب متنی روی Sprite (نام‌ها و اعداد شناور) */
+function makeTextSprite(text, color, fontSize, scaleW, scaleH) {
+  const cv = document.createElement('canvas');
+  cv.width = 512; cv.height = 128;
+  const ctx = cv.getContext('2d');
+  ctx.font = `900 ${fontSize}px Vazirmatn, Tahoma, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 10;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, 256, 64);
+  ctx.fillStyle = color || '#ffffff';
+  ctx.fillText(text, 256, 64);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+  const sp = new THREE.Sprite(mat);
+  sp.scale.set(scaleW, scaleH, 1);
+  sp.renderOrder = 50;
+  return sp;
+}
+
+/* ربات ساخت دستی — وقتی مدل GLTF هنوز لود نشده */
+function buildProceduralBot(colorHex) {
+  const g = new THREE.Group();
+  const main = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.5, metalness: 0.3 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x1a2233, roughness: 0.7 });
+  const glow = new THREE.MeshStandardMaterial({ color: 0x0b1220, emissive: 0x22d3ee, emissiveIntensity: 1.4 });
+
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(14, 13, 9), main);
+  torso.position.y = 17;
+  const head = new THREE.Mesh(new THREE.BoxGeometry(8, 7.5, 8), dark);
+  head.position.y = 27.5;
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(6.5, 2.4, 1.5), glow);
+  visor.position.set(0, 28, 4.2);
+
+  function limb(w, h, d, mat, x, y) {
+    const pivot = new THREE.Group();
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.y = -h / 2;
+    pivot.add(m);
+    pivot.position.set(x, y, 0);
+    g.add(pivot);
+    return pivot;
+  }
+  const legL = limb(5, 11, 5.5, dark, -4, 11);
+  const legR = limb(5, 11, 5.5, dark, 4, 11);
+  const armL = limb(3.6, 11, 4, main, -8.6, 22.5);
+  const armR = limb(3.6, 11, 4, main, 8.6, 22.5);
+
+  g.add(torso, head, visor);
+  g.userData.limbs = { legL, legR, armL, armR };
+  g.userData.procedural = true;
+  return g;
+}
+
+class Renderer3D {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.mouse = { x: 0, y: 0 };
+    this.cam = { x: S.WORLD.w / 2, y: S.WORLD.h / 2 };
+    this.shake = 0;
+    this.w = window.innerWidth;
+    this.h = window.innerHeight;
+    this.bulletsLive = new Map();
+    this.entities = new Map();
+    this.particles = [];
+    this.texts = [];
+    this.tracers = [];
+    this.flashes = [];
+    this.rings = [];
+    this.bulletMeshes = new Map(); // id -> mesh
+    this.template = null;
+    this._texCache = new Map();
+    this._matCache = new Map();
+
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setSize(this.w, this.h, false);
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x070b14);
+    this.scene.fog = new THREE.Fog(0x070b14, 520, 1500);
+
+    this.camera = new THREE.PerspectiveCamera(60, this.w / this.h, 1, 2500);
+    this.camPos = new THREE.Vector3(S.WORLD.w / 2, 0, S.WORLD.h / 2).add(CAM_OFFSET);
+    this.camera.position.copy(this.camPos);
+
+    this.scene.add(new THREE.HemisphereLight(0x9ec5ff, 0x0a0f1a, 1.0));
+    const dir = new THREE.DirectionalLight(0xffffff, 1.5);
+    dir.position.set(260, 620, 180);
+    this.scene.add(dir);
+    const rim = new THREE.DirectionalLight(0x6d28d9, 0.5);
+    rim.position.set(-300, 200, -400);
+    this.scene.add(rim);
+
+    this.raycaster = new THREE.Raycaster();
+    this.groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    this._ndc = new THREE.Vector2();
+    this._v3 = new THREE.Vector3();
+
+    this._buildWorld();
+    this._loadCharacter();
+
+    this.blobTex = makeBlobTexture();
+    this._ringGeo = new THREE.RingGeometry(17, 21, 40);
+    this._ringGeo.rotateX(-Math.PI / 2);
+    this._hpFillGeo = new THREE.PlaneGeometry(1, 1);
+    this._hpFillGeo.rotateX(-Math.PI / 2); // افقی — بعد scale می‌شود
+    this._hpBgGeo = new THREE.PlaneGeometry(1, 1);
+
+    this.cross = document.getElementById('cross3d');
+    if (this.cross) this.cross.hidden = false;
+
+    this._onResize = () => this.resize();
+    window.addEventListener('resize', this._onResize);
+    this.resize();
+  }
+
+  /* ---------- دنیا ---------- */
+
+  _tex(url, repeat) {
+    if (this._texCache.has(url)) return this._texCache.get(url);
+    const t = new THREE.TextureLoader().load(url);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    if (repeat) t.repeat.set(repeat[0], repeat[1]);
+    this._texCache.set(url, t);
+    return t;
+  }
+
+  _buildWorld() {
+    const { w, h } = S.WORLD;
+
+    // کف
+    const floorMat = new THREE.MeshStandardMaterial({
+      map: this._tex('/assets/floor.jpg', [w / 64, h / 64]),
+      color: 0x3d4c6b,
+      roughness: 0.95,
+    });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, h), floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(w / 2, 0, h / 2);
+    this.scene.add(floor);
+
+    // شبکه خطی (مثل حالت 2D)
+    const pts = [];
+    for (let x = 0; x <= w; x += 80) pts.push(x, 0.3, 0, x, 0.3, h);
+    for (let y = 0; y <= h; y += 80) pts.push(0, 0.3, y, w, 0.3, y);
+    const gridGeo = new THREE.BufferGeometry();
+    gridGeo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    const grid = new THREE.LineSegments(gridGeo, new THREE.LineBasicMaterial({ color: 0x2b4a7a, transparent: true, opacity: 0.55 }));
+    this.scene.add(grid);
+
+    // مرز جهان
+    const bpts = [
+      0, 0.6, 0, w, 0.6, 0, w, 0.6, 0, w, 0.6, h,
+      w, 0.6, h, 0, 0.6, h, 0, 0.6, h, 0, 0.6, 0,
+    ];
+    const borderGeo = new THREE.BufferGeometry();
+    borderGeo.setAttribute('position', new THREE.Float32BufferAttribute(bpts, 3));
+    this.scene.add(new THREE.LineSegments(borderGeo, new THREE.LineBasicMaterial({ color: 0xef476f })));
+
+    // موانع — دقیقاً از داده مشترک سرور
+    const brick = this._tex('/assets/brick.jpg');
+    for (const o of S.OBSTACLES) {
+      const mat = new THREE.MeshStandardMaterial({
+        map: brick,
+        color: 0x2a4270,
+        roughness: 0.9,
+      });
+      const box = new THREE.Mesh(new THREE.BoxGeometry(o.w, WALL_H, o.h), mat);
+      box.position.set(o.x + o.w / 2, WALL_H / 2, o.y + o.h / 2);
+      this.scene.add(box);
+
+      const edges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(box.geometry),
+        new THREE.LineBasicMaterial({ color: 0x3b82f6 }),
+      );
+      edges.position.copy(box.position);
+      this.scene.add(edges);
+    }
+
+    // جعبه‌های تزئینی روی موانع (تکسچر crate از ریپوی three.js)
+    const crateMat = new THREE.MeshStandardMaterial({ map: this._tex('/assets/crate.gif'), roughness: 0.85 });
+    const crates = [
+      [965, 700], [1045, 655],       // مرکز
+      [885, 257], [1115, 257],       // نوار بالا
+      [885, 1143], [1115, 1143],     // نوار پایین
+      [478, 560], [1522, 880],       // ستون‌ها
+    ];
+    for (const [cx, cz] of crates) {
+      const s = 15;
+      const c = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), crateMat);
+      c.position.set(cx, WALL_H + s / 2, cz);
+      c.rotation.y = ((cx + cz) % 7) * 0.15;
+      this.scene.add(c);
+    }
+  }
+
+  async _loadCharacter() {
+    try {
+      const gltf = await new GLTFLoader().loadAsync('/assets/robot.glb');
+      const root = gltf.scene;
+      const bbox = new THREE.Box3().setFromObject(root);
+      const size = bbox.getSize(new THREE.Vector3());
+      const scale = CHAR_H / (size.y || 1);
+      root.scale.setScalar(scale);
+      const bbox2 = new THREE.Box3().setFromObject(root);
+      root.position.y -= bbox2.min.y; // پاها روی زمین
+      root.traverse((n) => {
+        if (n.isMesh) {
+          n.castShadow = false;
+          n.receiveShadow = false;
+        }
+      });
+      this.template = { scene: root, clips: gltf.animations || [] };
+      // تعویض مدل موجودیت‌ها
+      for (const e of this.entities.values()) this._swapModel(e);
+      if (window.__logConn3d) window.__logConn3d('مدل کاراکتر سه‌بعدی لود شد ✓');
+    } catch {
+      this.template = { procedural: true };
+      if (window.__logConn3d) window.__logConn3d('مدل کاراکتر لود نشد — ربات ساخت دستی');
+    }
+  }
+
+  _makeModel(colorHex) {
+    if (this.template && this.template.scene) {
+      const obj = skeletonClone(this.template.scene);
+      const ent = { object: obj, mixer: null, actions: null, current: null };
+      if (this.template.clips && this.template.clips.length) {
+        ent.mixer = new THREE.AnimationMixer(obj);
+        ent.actions = {};
+        for (const clip of this.template.clips) ent.actions[clip.name] = ent.mixer.clipAction(clip);
+      }
+      return ent;
+    }
+    const obj = buildProceduralBot(colorHex);
+    return { object: obj, mixer: null, actions: null, current: null, procedural: true };
+  }
+
+  _swapModel(entity) {
+    if (entity.model) {
+      entity.group.remove(entity.model.object);
+    }
+    entity.model = this._makeModel(entity.colorNum);
+    entity.group.add(entity.model.object);
+    entity.clipState = null;
+  }
+
+  /* ---------- موجودیت بازیکن ---------- */
+
+  _ensureEntity(p) {
+    let e = this.entities.get(p.id);
+    if (e) return e;
+
+    const group = new THREE.Group();
+    group.position.set(p.x, 0, p.y);
+
+    const colorNum = hexNum(p.c || '#22d3ee');
+
+    // حلقه رنگی زیر پا
+    const ring = new THREE.Mesh(
+      this._ringGeo,
+      new THREE.MeshBasicMaterial({ color: colorNum, transparent: true, opacity: 0.9, side: THREE.DoubleSide }),
+    );
+    ring.position.y = 0.5;
+    group.add(ring);
+
+    // سایه توده‌ای
+    const blob = new THREE.Mesh(
+      new THREE.CircleGeometry(15, 24),
+      new THREE.MeshBasicMaterial({ map: this.blobTex, transparent: true, opacity: 0.55, depthWrite: false }),
+    );
+    blob.rotation.x = -Math.PI / 2;
+    blob.position.y = 0.4;
+    group.add(blob);
+
+    // نوار سلامتی
+    const hpBg = new THREE.Mesh(this._hpBgGeo, new THREE.MeshBasicMaterial({ color: 0x101a30, depthTest: false }));
+    hpBg.scale.set(34, 5, 1);
+    hpBg.position.y = CHAR_H + 9;
+    hpBg.renderOrder = 40;
+    const hpFill = new THREE.Mesh(this._hpFillGeo, new THREE.MeshBasicMaterial({ color: 0x4ade80, depthTest: false }));
+    hpFill.scale.set(32, 3.4, 1);
+    hpFill.position.set(0, CHAR_H + 9, 0.1);
+    hpFill.renderOrder = 41;
+    group.add(hpBg, hpFill);
+
+    // نام
+    const label = makeTextSprite(p.n || 'بازیکن', '#e6edf7', 52, 34, 8.5);
+    label.position.y = CHAR_H + 17;
+    group.add(label);
+
+    // اسلحه (همیشه جهت نشانه را نشان می‌دهد)
+    const gun = new THREE.Mesh(
+      new THREE.BoxGeometry(3, 3, 16),
+      new THREE.MeshStandardMaterial({ color: 0x141a26, roughness: 0.4, metalness: 0.6 }),
+    );
+    gun.position.set(9, 17, 10);
+    group.add(gun);
+    const tip = new THREE.Mesh(
+      new THREE.BoxGeometry(3.4, 3.4, 2.5),
+      new THREE.MeshStandardMaterial({ color: 0x0b1220, emissive: 0xffd166, emissiveIntensity: 1.2 }),
+    );
+    tip.position.set(9, 17, 18.5);
+    group.add(tip);
+
+    this.scene.add(group);
+
+    e = {
+      group, ring, label, hpFill, hpLast: -1,
+      colorNum,
+      model: null,
+      speed: 0,
+      lastX: p.x, lastY: p.y,
+      walkPhase: Math.random() * Math.PI * 2,
+      name: p.n,
+    };
+    this._swapModel(e);
+    this.entities.set(p.id, e);
+    return e;
+  }
+
+  _removeEntity(id) {
+    const e = this.entities.get(id);
+    if (!e) return;
+    this.scene.remove(e.group);
+    if (e.model && e.model.mixer) e.model.mixer.stopAllAction();
+    this.entities.delete(id);
+  }
+
+  /* ---------- API مشابه رندرر 2D ---------- */
+
+  groundAngle(sx, sy) {
+    this._ndc.set((sx / this.w) * 2 - 1, -(sy / this.h) * 2 + 1);
+    this.raycaster.setFromCamera(this._ndc, this.camera);
+    const hit = this.raycaster.ray.intersectPlane(this.groundPlane, this._v3);
+    if (hit) return Math.atan2(hit.z - this.cam.y, hit.x - this.cam.x);
+    return 0;
+  }
+
+  syncBullets(snap) {
+    const seen = new Set();
+    for (const b of snap.bullets) {
+      seen.add(b.id);
+      if (!this.bulletsLive.has(b.id)) {
+        this.bulletsLive.set(b.id, { x: b.x, y: b.y, vx: b.vx, vy: b.vy, w: b.w, o: b.o });
+        this._spawnBulletMesh(b);
+      } else {
+        const live = this.bulletsLive.get(b.id);
+        live.vx = b.vx; live.vy = b.vy;
+      }
+    }
+    for (const id of [...this.bulletsLive.keys()]) {
+      if (!seen.has(id)) {
+        this.bulletsLive.delete(id);
+        this._killBulletMesh(id);
+      }
+    }
+  }
+
+  _spawnBulletMesh(b) {
+    const color = WEAPON_COLORS[b.w] || WEAPON_COLORS.pistol;
+    const mat = new THREE.MeshBasicMaterial({ color });
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.2, 16), mat);
+    mesh.position.set(b.x, BULLET_Y, b.y);
+    this.scene.add(mesh);
+    this.bulletMeshes.set(b.id, mesh);
+  }
+
+  _killBulletMesh(id) {
+    const m = this.bulletMeshes.get(id);
+    if (m) {
+      this.scene.remove(m);
+      m.geometry.dispose();
+      m.material.dispose();
+      this.bulletMeshes.delete(id);
+    }
+  }
+
+  spark(x, y, color, n, power) {
+    n = n || 8;
+    power = power || 1;
+    const col = new THREE.Color(color || '#ffdd77');
+    for (let i = 0; i < n; i++) {
+      const s = 1.2 + Math.random() * 2.2;
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(s, s, s),
+        new THREE.MeshBasicMaterial({ color: col, transparent: true }),
+      );
+      mesh.position.set(x, 8 + Math.random() * 14, y);
+      const ang = Math.random() * Math.PI * 2;
+      const sp = (40 + Math.random() * 160) * power;
+      this.scene.add(mesh);
+      this.particles.push({
+        mesh,
+        vx: Math.cos(ang) * sp,
+        vy: 60 + Math.random() * 140 * power,
+        vz: Math.sin(ang) * sp,
+        life: 0.4 + Math.random() * 0.3,
+        max: 0.7,
+      });
+    }
+  }
+
+  deathBurst(x, y, color) {
+    this.spark(x, y, color, 26, 1.8);
+    this.spark(x, y, '#ffffff', 10, 1.2);
+    this.rings.push({ x, y, r: 6, max: 80, life: 0.5, color: color || '#ffffff', _spawned: false });
+  }
+
+  floatText(x, y, str, color) {
+    const sp = makeTextSprite(String(str), color || '#ffffff', 56, 26, 6.5);
+    sp.position.set(x, 34, y);
+    this.scene.add(sp);
+    this.texts.push({ sprite: sp, life: 0.85, max: 0.85 });
+  }
+
+  muzzle(x, y, ang, color) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: this._flashTex(),
+      color: new THREE.Color(color || '#ffe9a8'),
+      transparent: true,
+      depthWrite: false,
+    }));
+    sp.position.set(x + Math.cos(ang) * 20, BULLET_Y, y + Math.sin(ang) * 20);
+    sp.scale.set(14, 14, 1);
+    this.scene.add(sp);
+    this.flashes.push({ sprite: sp, life: 0.07, max: 0.07 });
+  }
+
+  _flashTex() {
+    if (this._flash) return this._flash;
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 64;
+    const ctx = cv.getContext('2d');
+    const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.35, 'rgba(255,230,150,0.85)');
+    g.addColorStop(1, 'rgba(255,200,80,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+    this._flash = new THREE.CanvasTexture(cv);
+    return this._flash;
+  }
+
+  addTracer(t) {
+    const color = WEAPON_COLORS[t.w] || WEAPON_COLORS.pistol;
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(1.8, 1.8, 22),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 }),
+    );
+    mesh.position.set(t.x, BULLET_Y, t.y);
+    const a = Math.atan2(t.vy, t.vx);
+    mesh.rotation.y = Math.PI / 2 - a;
+    this.scene.add(mesh);
+    this.tracers.push({ mesh, vx: t.vx, vy: t.vy, life: 0.15, max: 0.15 });
+  }
+
+  addShake(amount) {
+    this.shake = Math.min(16, this.shake + amount);
+  }
+
+  resize() {
+    this.w = window.innerWidth;
+    this.h = window.innerHeight;
+    this.camera.aspect = this.w / this.h;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(this.w, this.h, false);
+  }
+
+  /* ---------- حلقه رسم ---------- */
+
+  draw(now, dt, info) {
+    const { pred, myId, snap, dead } = info;
+
+    // موقعیت دوربین
+    let tx = pred.x, ty = pred.y;
+    if (snap) {
+      const me = snap.players.find(p => p.id === myId);
+      if (me && me.al === 0) { tx = me.x; ty = me.y; }
+    }
+    this.cam.x = tx;
+    this.cam.y = ty;
+
+    const targetPos = this._v3.set(tx, 0, ty).add(CAM_OFFSET);
+    const dist = this.camPos.distanceTo(targetPos);
+    if (dist > 400) this.camPos.copy(targetPos);
+    else this.camPos.lerp(targetPos, Math.min(1, dt * 7));
+
+    let sx = 0, sy = 0, sz = 0;
+    if (this.shake > 0.3) {
+      sx = (Math.random() - 0.5) * this.shake;
+      sy = (Math.random() - 0.5) * this.shake * 0.6;
+      sz = (Math.random() - 0.5) * this.shake;
+      this.shake *= Math.pow(0.001, dt);
+    } else this.shake = 0;
+
+    this.camera.position.set(this.camPos.x + sx, this.camPos.y + sy, this.camPos.z + sz);
+    this.camera.lookAt(tx, 12, ty);
+
+    if (snap) this._syncPlayers(snap, now, dt, myId, pred);
+
+    this._stepBullets(dt);
+    this._stepEffects(dt);
+
+    // نشانگر
+    if (this.cross) {
+      this.cross.hidden = !!dead;
+      this.cross.style.left = this.mouse.x + 'px';
+      this.cross.style.top = this.mouse.y + 'px';
+    }
+
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  _syncPlayers(snap, now, dt, myId, pred) {
+    const sample = window.__net ? window.__net.sample(now - 100) : null;
+    const alive = new Set();
+
+    for (const p of snap.players) {
+      alive.add(p.id);
+      const e = this._ensureEntity(p);
+
+      let x, y;
+      if (p.id === myId) {
+        x = pred.x; y = pred.y;
+      } else if (sample) {
+        const pa = sample.a.players.find(q => q.id === p.id);
+        const pc = sample.c.players.find(q => q.id === p.id);
+        if (pa && pc) {
+          x = pa.x + (pc.x - pa.x) * sample.k;
+          y = pa.y + (pc.y - pa.y) * sample.k;
+        } else { x = p.x; y = p.y; }
+      } else { x = p.x; y = p.y; }
+
+      e.group.position.set(x, 0, y);
+      e.group.visible = p.al === 1;
+      if (p.al !== 1) continue;
+
+      // جهت نشانه
+      e.group.rotation.y = Math.PI / 2 - p.a + YAW_OFFSET;
+
+      // نوار سلامتی
+      if (p.hp !== e.hpLast) {
+        e.hpLast = p.hp;
+        const frac = Math.max(0, Math.min(1, p.hp / 100));
+        e.hpFill.scale.x = 32 * frac;
+        e.hpFill.position.x = -16 * (1 - frac);
+        e.hpFill.material.color.setHex(frac > 0.5 ? 0x4ade80 : frac > 0.25 ? 0xfacc15 : 0xef476f);
+      }
+
+      // سرعت (برای انیمیشن)
+      const dx = x - e.lastX, dy = y - e.lastY;
+      const inst = dt > 0 ? Math.hypot(dx, dy) / dt : 0;
+      e.speed += (inst - e.speed) * Math.min(1, dt * 8);
+      e.lastX = x; e.lastY = y;
+
+      this._animate(e, p, dt, now);
+    }
+
+    for (const id of [...this.entities.keys()]) {
+      if (!alive.has(id)) this._removeEntity(id);
+    }
+  }
+
+  _animate(e, p, dt, now) {
+    const model = e.model;
+    if (!model) return;
+
+    if (model.mixer) {
+      // انتخاب کلیپ: دویدن / راه رفتن / ایستادن
+      let want = 'idle';
+      if (e.speed > 120) want = 'run';
+      else if (e.speed > 8) want = 'walk';
+      const acts = model.actions;
+      let clip = null;
+      if (want === 'run') clip = acts['Running'] || acts['Run'] || acts['running'] || null;
+      if (want === 'walk' && !clip) clip = acts['Walking'] || acts['Walk'] || acts['walking'] || null;
+      if (want === 'idle' && !clip) clip = acts['Idle'] || acts['idle'] || null;
+      if (!clip) {
+        const names = Object.keys(acts);
+        clip = acts[names.find(n => /walk/i.test(n))]
+          || acts[names.find(n => /idle/i.test(n))]
+          || acts[names[0]];
+      }
+      if (clip && model.current !== clip.name) {
+        const prev = model.current ? acts[model.current] : null;
+        clip.reset().fadeIn(0.18).play();
+        if (prev) prev.fadeOut(0.18);
+        model.current = clip.name;
+      }
+      model.mixer.update(dt);
+    } else if (model.procedural && model.object.userData.limbs) {
+      // تاب دست و پا
+      const L = model.object.userData.limbs;
+      const amp = Math.min(1, e.speed / 240) * 0.85;
+      e.walkPhase += dt * (4 + e.speed / 30);
+      const s = Math.sin(e.walkPhase) * amp;
+      L.legL.rotation.x = s;
+      L.legR.rotation.x = -s;
+      L.armL.rotation.x = -s * 0.8;
+      L.armR.rotation.x = s * 0.8;
+    }
+    void p; void now;
+  }
+
+  _stepBullets(dt) {
+    for (const [id, b] of this.bulletsLive) {
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      let dead = false;
+      if (b.x < 0 || b.y < 0 || b.x > S.WORLD.w || b.y > S.WORLD.h) dead = true;
+      else {
+        for (const o of S.OBSTACLES) {
+          if (S.pointHitsRect(b.x, b.y, o, 3)) { dead = true; break; }
+        }
+      }
+      const mesh = this.bulletMeshes.get(id);
+      if (dead) {
+        this.bulletsLive.delete(id);
+        this._killBulletMesh(id);
+        continue;
+      }
+      if (mesh) {
+        mesh.position.set(b.x, BULLET_Y, b.y);
+        mesh.rotation.y = Math.PI / 2 - Math.atan2(b.vy, b.vx);
+      }
+    }
+  }
+
+  _stepEffects(dt) {
+    // پارتیکل‌ها
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        this.scene.remove(p.mesh);
+        p.mesh.geometry.dispose();
+        p.mesh.material.dispose();
+        this.particles.splice(i, 1);
+        continue;
+      }
+      p.vy -= 320 * dt;
+      p.mesh.position.x += p.vx * dt;
+      p.mesh.position.y += p.vy * dt;
+      p.mesh.position.z += p.vz * dt;
+      if (p.mesh.position.y < 1) { p.mesh.position.y = 1; p.vy = Math.abs(p.vy) * 0.4; }
+      p.mesh.material.opacity = Math.max(0, p.life / p.max);
+      p.mesh.rotation.x += dt * 6;
+      p.mesh.rotation.y += dt * 5;
+    }
+
+    // متن‌های شناور
+    for (let i = this.texts.length - 1; i >= 0; i--) {
+      const t = this.texts[i];
+      t.life -= dt;
+      if (t.life <= 0) {
+        this.scene.remove(t.sprite);
+        t.sprite.material.map.dispose();
+        t.sprite.material.dispose();
+        this.texts.splice(i, 1);
+        continue;
+      }
+      t.sprite.position.y += 40 * dt;
+      t.sprite.material.opacity = Math.max(0, t.life / t.max);
+    }
+
+    // تریسرها
+    for (let i = this.tracers.length - 1; i >= 0; i--) {
+      const t = this.tracers[i];
+      t.life -= dt;
+      if (t.life <= 0) {
+        this.scene.remove(t.mesh);
+        t.mesh.geometry.dispose();
+        t.mesh.material.dispose();
+        this.tracers.splice(i, 1);
+        continue;
+      }
+      t.mesh.position.x += t.vx * dt * 6;
+      t.mesh.position.z += t.vy * dt * 6;
+      t.mesh.material.opacity = Math.max(0, t.life / t.max);
+    }
+
+    // فلاش‌ها
+    for (let i = this.flashes.length - 1; i >= 0; i--) {
+      const f = this.flashes[i];
+      f.life -= dt;
+      if (f.life <= 0) {
+        this.scene.remove(f.sprite);
+        f.sprite.material.dispose();
+        this.flashes.splice(i, 1);
+        continue;
+      }
+      f.sprite.material.opacity = Math.max(0, f.life / f.max);
+    }
+
+    // حلقه‌های آیتم (main.push می‌کند)
+    for (let i = this.rings.length - 1; i >= 0; i--) {
+      const r = this.rings[i];
+      if (!r._spawned) {
+        r._spawned = true;
+        const geo = new THREE.RingGeometry(0.8, 1, 40);
+        geo.rotateX(-Math.PI / 2);
+        const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+          color: new THREE.Color(r.color || '#22d3ee'),
+          transparent: true, side: THREE.DoubleSide,
+        }));
+        mesh.position.set(r.x, 1.5, r.y);
+        this.scene.add(mesh);
+        r.mesh = mesh;
+      }
+      r.life -= dt;
+      if (r.life <= 0 || !r.mesh) {
+        if (r.mesh) {
+          this.scene.remove(r.mesh);
+          r.mesh.geometry.dispose();
+          r.mesh.material.dispose();
+        }
+        this.rings.splice(i, 1);
+        continue;
+      }
+      const k = 1 - Math.max(0, r.life) / r.max;
+      const scale = r.r + (r.max - r.r) * k;
+      r.mesh.scale.set(scale, scale, scale);
+      r.mesh.material.opacity = Math.max(0, r.life / r.max);
+    }
+  }
+}
+
+function makeBlobTexture() {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 128;
+  const ctx = cv.getContext('2d');
+  const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 62);
+  g.addColorStop(0, 'rgba(0,0,0,0.65)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(cv);
+}
+
+window.__createRenderer3D = (canvas) => new Renderer3D(canvas);
+if (typeof window.__threeResolve === 'function') window.__threeResolve();
