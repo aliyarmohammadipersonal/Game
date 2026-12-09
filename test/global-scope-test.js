@@ -65,6 +65,12 @@ if (typeof dom.window.__createRenderer3D !== 'function') {
 if (typeof dom.window.__createOfflineNet !== 'function') {
   problems.push('باندل آفلاین لود نشده (window.__createOfflineNet تعریف نیست)');
 }
+// ترتیب لود در HTML: shared.js حتماً قبل از باندل 3D (وگرنه SHARED هنگام eval باندل undefined است)
+const iShared = html.indexOf('/js/shared.js');
+const iBundle3d = html.indexOf('/js/renderer3d.bundle.js');
+if (iShared < 0 || iBundle3d < 0 || iShared > iBundle3d) {
+  problems.push('ترتیب اسکریپت‌ها اشتباست — shared.js باید قبل از باندل 3D لود شود');
+}
 
 if (problems.length) {
   console.log('❌ مشکلات:');

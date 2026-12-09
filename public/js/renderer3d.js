@@ -23,7 +23,13 @@ const PU_COLORS = {
 const PU_GLYPH = { health: '+', speed: '⚡', smg: 'M', shotgun: 'S', sniper: 'A' };
 
 const WEAPON_COLORS = {};
-for (const k in S.WEAPONS) WEAPON_COLORS[k] = new THREE.Color(S.WEAPONS[k].color);
+/* رنگ سلاح‌ها — دیر پر می‌شود تا باندل بدون وابستگی به ترتیب لود shared.js اجرا شود */
+function buildWeaponColors() {
+  if (Object.keys(WEAPON_COLORS).length) return;
+  const SH = window.SHARED;
+  if (!SH || !SH.WEAPONS) return;
+  for (const k in SH.WEAPONS) WEAPON_COLORS[k] = new THREE.Color(SH.WEAPONS[k].color);
+}
 
 function hexNum(hex) { return parseInt(String(hex).replace('#', ''), 16); }
 
@@ -233,6 +239,7 @@ class Renderer3D {
     this._ndc = new THREE.Vector2();
     this._v3 = new THREE.Vector3();
 
+    buildWeaponColors();
     this._buildWorld();
     this._loadCharacter();
 
