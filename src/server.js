@@ -48,6 +48,7 @@ function json(res, code, obj) {
   res.writeHead(code, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-cache',
+    'Access-Control-Allow-Origin': '*',
   });
   res.end(JSON.stringify(obj));
 }
@@ -112,6 +113,17 @@ const server = http.createServer(async (req, res) => {
 
   /* --- API جایگزین (حالت بدون WebSocket) --- */
   if (urlPath.startsWith('/api/')) {
+    // پیش‌درخواست CORS (اگر صفحه از origin دیگری باشد)
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type',
+        'Access-Control-Max-Age': '86400',
+      });
+      res.end();
+      return;
+    }
     try {
       if (req.method === 'POST' && urlPath === '/api/join') {
         const body = await readBody(req);
