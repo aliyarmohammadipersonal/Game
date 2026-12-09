@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>میدان نبرد — تیراندازی چندنفره آنلاین</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- صفحه ورود -->
+  <div id="lobby">
+    <div class="card">
+      <div class="logo">⚔️</div>
+      <h1>میدان نبرد</h1>
+      <p class="sub">تیراندازی چندنفره آنلاین — آخرین نفر بمان!</p>
+
+      <input id="nameInput" type="text" maxlength="16" placeholder="نام خودت رو بنویس" autocomplete="off">
+      <button id="playBtn">ورود به میدان</button>
+      <div id="status" class="status"></div>
+
+      <div class="controls">
+        <span><b>WASD</b> حرکت</span>
+        <span><b>ماوس</b> نشانه‌روی</span>
+        <span><b>کلیک</b> شلیک</span>
+        <span><b>R</b> خشاب</span>
+        <span><b>Tab</b> امتیازات</span>
+      </div>
+      <div class="tips">
+        💊 جعبه‌های روی زمین: سلامتی، سرعت و سلاح‌های بهتر (مسلسل، شات‌گان، تک‌تیرانداز)
+      </div>
+    </div>
+  </div>
+
+  <!-- رابط بازی -->
+  <div id="hud" hidden>
+    <div id="killfeed"></div>
+    <div id="topInfo"><span id="ping">پینگ: —</span><span id="onlineCount"></span></div>
+
+    <div id="bottomHud">
+      <div id="hpBox">
+        <div id="hpBar"><div id="hpFill"></div></div>
+        <span id="hpText">100</span>
+      </div>
+      <div id="ammoBox">
+        <span id="weaponName">تفنگ</span>
+        <span id="ammoText">۱۴ / ۱۴</span>
+        <span id="reloadHint" hidden>در حال خشاب…</span>
+      </div>
+    </div>
+
+    <div id="scoreboard" hidden>
+      <h3>جدول امتیازات</h3>
+      <table>
+        <thead>
+          <tr><th>بازیکن</th><th>کشته</th><th>مرگ</th></tr>
+        </thead>
+        <tbody id="scoreBody"></tbody>
+      </table>
+    </div>
+
+    <div id="death" hidden>
+      <div class="death-card">
+        <h2>کشته شدی!</h2>
+        <p id="deathMsg"></p>
+        <p id="respawnCount"></p>
+      </div>
+    </div>
+
+    <div id="vignette"></div>
+    <div id="toasts"></div>
+  </div>
+
+  <script src="/js/shared.js"></script>
+  <script src="/js/audio.js"></script>
+  <script src="/js/net.js"></script>
+  <script src="/js/renderer.js"></script>
+  <script src="/js/main.js"></script>
+</body>
+</html>
