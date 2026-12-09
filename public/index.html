@@ -15,12 +15,20 @@
        capture=true تا خطای لود فایل‌ها (script/css) هم دیده شود */
     window.__fatal = function (msg) {
       try {
+        if (!window.__fatalLog) window.__fatalLog = [];
+        window.__fatalLog.push(String(msg));
         var el = document.getElementById('status');
         if (el) { el.textContent = '⚠️ ' + msg; el.className = 'status err'; }
         var btn = document.getElementById('playBtn');
         if (btn) btn.disabled = false;
         var log = document.getElementById('connLog');
         if (log) { log.hidden = false; log.textContent += (log.textContent ? '\n' : '') + '❌ ' + msg; }
+        /* ارسال خودکار خطا به سرور برای عیب‌یابی */
+        fetch('/api/diag', {
+          method: 'POST', keepalive: true,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reason: 'fatal', msg: String(msg), href: location.href }),
+        }).catch(function () {});
       } catch (e) { /* آخرین تلاش */ }
     };
     window.addEventListener('error', function (e) {

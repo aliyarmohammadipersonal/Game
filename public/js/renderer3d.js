@@ -196,7 +196,19 @@ class Renderer3D {
     this._texCache = new Map();
     this._matCache = new Map();
 
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    try {
+      this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    } catch (e1) {
+      /* تلاش مجدد ساده‌تر اگر context اول ساخته نشد */
+      try {
+        this.renderer = new THREE.WebGLRenderer({
+          canvas, antialias: false, powerPreference: 'default',
+          failIfMajorPerformanceCaveat: false,
+        });
+      } catch (e2) {
+        throw new Error('WebGL2 در دسترس نیست: ' + (e2 && e2.message ? e2.message : e2));
+      }
+    }
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(this.w, this.h, false);
 

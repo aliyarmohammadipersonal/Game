@@ -29,18 +29,52 @@ function disableButtons() {
   if (offlineBtn) offlineBtn.disabled = true;
 }
 
+/* گزارش تشخیصی به سرور — می‌فهمیم چرا در مرورگر بازیکن 3D نشده */
+function sendDiag(reason) {
+  try {
+    const log = $('connLog');
+    if (!window.__webgl2Probe) {
+      window.__webgl2Probe = (() => {
+        try {
+          const c = document.createElement('canvas');
+          return !!c.getContext('webgl2');
+        } catch { return false; }
+      })();
+    }
+    fetch('/api/diag', {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        reason,
+        v: 5,
+        href: location.href,
+        create3d: typeof window.__createRenderer3D,
+        threeReady: !!window.__threeReady,
+        force2d: !!window.__FORCE_2D,
+        webgl2: window.__webgl2Probe,
+        fatal: (window.__fatalLog || []).slice(0, 8),
+        log: log ? log.textContent.slice(0, 700) : '',
+      }),
+    }).catch(() => {});
+  } catch { /* بی‌صدا */ }
+}
+
 function ensureRenderer() {
   if (rend) return rend;
   if (!window.__FORCE_2D && typeof window.__createRenderer3D === 'function') {
     try {
       rend = window.__createRenderer3D(canvas);
       logConn('گرافیک سه‌بعدی فعال شد ✓');
+      sendDiag('render3d-ok');
       return rend;
     } catch (e) {
       logConn('3D در دسترس نیست (' + (e && e.message ? e.message : e) + ') — حالت 2D');
+      sendDiag('render3d-throw');
     }
   } else if (!window.__FORCE_2D) {
     logConn('کتابخانه 3D لود نشد — حالت 2D');
+    sendDiag('no-create3d');
   }
   rend = new Renderer(canvas);
   return rend;
@@ -520,6 +554,7 @@ window.__logConn3d = logConn;
 window.addEventListener('load', () => {
   setTimeout(() => {
     logConn(window.__createRenderer3D ? 'ماژول 3D آماده ✓' : '⚠️ ماژول 3D لود نشد — حالت 2D فعال می‌شود');
+    sendDiag('load');
   }, 250);
 });
 

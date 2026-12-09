@@ -32,6 +32,16 @@ try {
   process.exit(1);
 }
 
+// باندل‌های خارجی (در صفحه واقعی با <script src> لود می‌شوند — اینجا دستی اجرا می‌کنیم)
+for (const bf of ['js/renderer3d.bundle.js', 'js/offline.bundle.js']) {
+  try {
+    dom.window.eval(fs.readFileSync(path.join(ROOT, bf), 'utf8'));
+  } catch (e) {
+    console.log('❌ خرابی باندل ' + bf + ': ' + e.message);
+    process.exit(1);
+  }
+}
+
 const problems = [];
 for (const name of ['Net', 'Renderer', 'GameAudio']) {
   if (typeof dom.window[name] !== 'function') problems.push(name + ' تعریف نشده');
@@ -48,6 +58,12 @@ if (!log || log.hidden || !log.textContent.includes('نسخه ۵')) {
 }
 if (!dom.window.document.getElementById('offlineBtn')) {
   problems.push('دکمه آفلاین (offlineBtn) نیست');
+}
+if (typeof dom.window.__createRenderer3D !== 'function') {
+  problems.push('باندل 3D لود نشده (window.__createRenderer3D تعریف نیست)');
+}
+if (typeof dom.window.__createOfflineNet !== 'function') {
+  problems.push('باندل آفلاین لود نشده (window.__createOfflineNet تعریف نیست)');
 }
 
 if (problems.length) {

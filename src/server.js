@@ -91,6 +91,7 @@ function readBody(req) {
 const game = new Game();
 const sessions = new Map(); // token -> playerId
 const snapRing = [];        // حلقه اسنپ‌شات‌ها برای مراجعه HTTP
+const diags = [];           // گزارش‌های تشخیصی مرورگر بازیکنان (برای عیب‌یابی)
 let snapSeq = 0;
 const RING_MAX = 160;
 
@@ -189,6 +190,19 @@ const server = http.createServer(async (req, res) => {
           }
         };
         check();
+        return;
+      }
+
+      /* گزارش تشخیصی مرورگر — عیب‌یابی گرافیک 3D */
+      if (req.method === 'POST' && urlPath === '/api/diag') {
+        const body = await readBody(req);
+        diags.push({ t: Date.now(), ua: String(req.headers['user-agent'] || '').slice(0, 200), d: body });
+        if (diags.length > 50) diags.shift();
+        json(res, 204, {});
+        return;
+      }
+      if (req.method === 'GET' && urlPath === '/api/diag') {
+        json(res, 200, { count: diags.length, diags });
         return;
       }
 
