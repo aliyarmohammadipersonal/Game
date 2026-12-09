@@ -47,7 +47,7 @@ function sendDiag(reason) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         reason,
-        v: 5,
+        v: 6,
         href: location.href,
         create3d: typeof window.__createRenderer3D,
         threeReady: !!window.__threeReady,
@@ -434,23 +434,34 @@ function updateScoreboard() {
 
 /* ---------- ورودی ---------- */
 
+/* آیا کلیدی نگه داشته شده؟ هم حرف (w) هم موقعیت فیزیکی (keyw)
+   → با چیدمان فارسی/عربی هم WASD کار می‌کند */
+function held(...names) {
+  for (const n of names) if (game.keys[n]) return true;
+  return false;
+}
+
 window.addEventListener('keydown', (e) => {
   if (!game.started) return;
   const k = e.key.toLowerCase();
+  const c = (e.code || '').toLowerCase(); // موقعیت فیزیکی — مستقل از چیدمان
   game.keys[k] = true;
-  if (k === 'tab') {
+  if (c) game.keys[c] = true;
+  if (k === 'tab' || c === 'tab') {
     e.preventDefault();
     $('scoreboard').hidden = false;
     updateScoreboard();
   }
-  if (k === 'r') audio.reload();
-  if (k === 'escape') quitToLobby();
+  if (k === 'r' || c === 'keyr') audio.reload();
+  if (k === 'escape' || c === 'escape') quitToLobby();
 });
 
 window.addEventListener('keyup', (e) => {
   const k = e.key.toLowerCase();
+  const c = (e.code || '').toLowerCase();
   game.keys[k] = false;
-  if (k === 'tab') $('scoreboard').hidden = true;
+  if (c) game.keys[c] = false;
+  if (k === 'tab' || c === 'tab') $('scoreboard').hidden = true;
 });
 
 window.addEventListener('blur', () => {
@@ -495,8 +506,8 @@ function predict(dt) {
   const me = snap ? snap.players.find(p => p.id === net.id) : null;
   if (me && me.al === 0) return; // مرده‌ایم — جابه‌جا نمی‌شویم
 
-  let dx = (game.keys['d'] || game.keys['arrowright'] ? 1 : 0) - (game.keys['a'] || game.keys['arrowleft'] ? 1 : 0);
-  let dy = (game.keys['s'] || game.keys['arrowdown'] ? 1 : 0) - (game.keys['w'] || game.keys['arrowup'] ? 1 : 0);
+  let dx = (held('d', 'arrowright', 'keyd') ? 1 : 0) - (held('a', 'arrowleft', 'keya') ? 1 : 0);
+  let dy = (held('s', 'arrowdown', 'keys') ? 1 : 0) - (held('w', 'arrowup', 'keyw') ? 1 : 0);
 
   // هدف سرعت (فیزیک نرم — شتاب‌دهی/کاهش تدریجی، هماهنگ با سرور)
   let tvx = 0, tvy = 0;
@@ -536,18 +547,18 @@ function predict(dt) {
 function sendInput() {
   if (!net.connected) return;
   net.sendInput({
-    u: !!(game.keys['w'] || game.keys['arrowup']),
-    d: !!(game.keys['s'] || game.keys['arrowdown']),
-    l: !!(game.keys['a'] || game.keys['arrowleft']),
-    r: !!(game.keys['d'] || game.keys['arrowright']),
+    u: held('w', 'arrowup', 'keyw'),
+    d: held('s', 'arrowdown', 'keys'),
+    l: held('a', 'arrowleft', 'keya'),
+    r: held('d', 'arrowright', 'keyd'),
     a: aimAngle(),
     f: game.mouse.down,
-    rl: !!game.keys['r'],
+    rl: held('r', 'keyr'),
   });
 }
 
 /* نسخه صفحه — تا مطمئن شویم فایل جدید لود شده (در باکس تاریخچه دیده می‌شود) */
-logConn('نسخه ۵ — فیزیک نرم + حالت آفلاین ✓');
+logConn('نسخه ۶ — پشتیبانی کیبورد فارسی ✓');
 window.__logConn3d = logConn;
 
 /* گزارش وضعیت ماژول 3D پس از لود کامل صفحه */
