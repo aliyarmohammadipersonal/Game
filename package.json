@@ -6,7 +6,9 @@
   "scripts": {
     "start": "node src/server.js",
     "build:3d": "esbuild public/js/renderer3d.js --bundle --format=iife --target=es2019 --minify --outfile=public/js/renderer3d.bundle.js",
-    "test": "node --check public/js/renderer3d.bundle.js && node test/global-scope-test.js && node test/game.test.js && node test/client-smoke.js && NO_STORAGE=1 node test/client-smoke.js && node test/client-fallback-smoke.js",
+    "build:offline": "esbuild src/offline.js --bundle --format=iife --platform=browser --outfile=public/js/offline.bundle.js",
+    "build": "npm run build:3d && npm run build:offline",
+    "test": "node --check public/js/renderer3d.bundle.js && node --check public/js/offline.bundle.js && node test/global-scope-test.js && node test/game.test.js && node test/offline.test.js && node test/client-smoke.js && NO_STORAGE=1 node test/client-smoke.js && node test/client-fallback-smoke.js",
     "test:bot": "node test/bot.js"
   },
   "dependencies": {

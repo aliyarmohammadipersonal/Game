@@ -38,6 +38,7 @@ class Game {
       hp: S.PLAYER.hp, alive: true, respawnAt: 0,
       weapon: 'pistol', ammo: S.WEAPONS.pistol.mag,
       reloading: 0, nextShot: 0, speedUntil: 0,
+      vx: 0, vy: 0, // سرعت فعلی (فیزیک نرم + لیز خوردن ضربه)
       input: { u: 0, d: 0, l: 0, r: 0, a: 0, f: 0, rl: 0 },
       kills: 0, deaths: 0,
       color: COLORS[this.colorSeq++ % COLORS.length],
@@ -105,17 +106,18 @@ class Game {
       p.reloading = now + W.reload;
     }
 
-    // حرکت
+    // حرکت نرم با شتاب‌دهی تدریجی
+    let tvx = 0, tvy = 0;
     let dx = (i.r ? 1 : 0) - (i.l ? 1 : 0);
     let dy = (i.d ? 1 : 0) - (i.u ? 1 : 0);
     if (dx || dy) {
       const len = Math.hypot(dx, dy);
       const speed = S.PLAYER.speed * (now < p.speedUntil ? 1.35 : 1);
-      dx = (dx / len) * speed * dt;
-      dy = (dy / len) * speed * dt;
-      const [nx, ny] = S.moveWithCollision(p.x, p.y, S.PLAYER.r, dx, dy, S.OBSTACLES, S.WORLD);
-      p.x = nx; p.y = ny;
+      tvx = (dx / len) * speed;
+      tvy = (dy / len) * speed;
     }
+    const mv = S.moveWithVel(p.x, p.y, p.vx, p.vy, tvx, tvy, dt, S.PLAYER.r, S.OBSTACLES, S.WORLD);
+    p.x = mv.x; p.y = mv.y; p.vx = mv.vx; p.vy = mv.vy;
     if (typeof i.a === 'number') p.a = i.a;
 
     // تیراندازی
@@ -197,6 +199,13 @@ class Game {
   damage(p, b, now) {
     if (!p.alive) return;
     p.hp -= b.dmg;
+
+    // لیز خوردن نرم ناشی از برخورد گلوله (فیزیک جذاب)
+    const bl = Math.hypot(b.vx, b.vy) || 1;
+    const kb = b.w === 'sniper' ? 300 : b.w === 'shotgun' ? 200 : b.w === 'smg' ? 90 : 130;
+    p.vx = (p.vx || 0) + (b.vx / bl) * kb;
+    p.vy = (p.vy || 0) + (b.vy / bl) * kb;
+
     this.events.push({ k: 'hit', t: p.id, by: b.o, dmg: b.dmg, x: S.r1(p.x), y: S.r1(p.y) });
     if (p.hp <= 0) {
       p.hp = 0;
@@ -222,6 +231,7 @@ class Game {
     p.ammo = S.WEAPONS.pistol.mag;
     p.reloading = 0;
     p.speedUntil = 0;
+    p.vx = 0; p.vy = 0;
     p.nextShot = now + 300;
     this.events.push({ k: 'rsp', id: p.id, x: spawn.x, y: spawn.y });
   }

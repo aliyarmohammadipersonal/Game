@@ -374,7 +374,21 @@ class Renderer {
     const sample = window.__net ? window.__net.sample(now - INTERP_DELAY) : null;
 
     for (const p of snap.players) {
-      if (p.al === 0) continue; // مرده‌ها رندر نمی‌شوند
+      if (p.al === 0) { this.spawnAt && this.spawnAt.delete(p.id); continue; } // مرده‌ها رندر نمی‌شوند
+
+      if (!this.spawnAt) this.spawnAt = new Map();
+      if (!this.spawnAt.has(p.id)) this.spawnAt.set(p.id, now);
+
+      // فیزیک نرم: تولد پرشی + شناوری روح‌ها
+      let pop = 1;
+      const age = now - this.spawnAt.get(p.id);
+      if (age < 400) {
+        const t = Math.max(0, age / 400);
+        const c1 = 1.70158, c3 = c1 + 1;
+        const eob = 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+        pop = 0.4 + 0.6 * eob;
+      }
+      const ghost = !!(window.__ghosts && window.__ghosts.has(p.id));
 
       let x, y;
       if (p.id === myId) {
@@ -388,7 +402,11 @@ class Renderer {
         } else { x = p.x; y = p.y; }
       } else { x = p.x; y = p.y; }
 
-      const r = S.PLAYER.r;
+      let r = S.PLAYER.r * pop;
+      if (ghost) {
+        const ph = p.id.charCodeAt(p.id.length - 1) + p.id.length * 7;
+        r *= 1 + Math.sin(now / 430 + ph) * 0.07;
+      }
       const isMe = p.id === myId;
 
       // سایه
@@ -415,10 +433,11 @@ class Renderer {
       ctx.lineTo(x + Math.cos(p.a) * (r + 10), y + Math.sin(p.a) * (r + 10));
       ctx.stroke();
 
-      // بدنه
+      // بدنه (روح‌ها رنگ استخوانی کم‌رنگ دارند)
+      const cBase = ghost ? lighten(p.c, 110) : p.c;
       const bodyGrad = ctx.createRadialGradient(x - 4, y - 5, 3, x, y, r);
-      bodyGrad.addColorStop(0, lighten(p.c, 40));
-      bodyGrad.addColorStop(1, p.c);
+      bodyGrad.addColorStop(0, ghost ? lighten(cBase, 30) : lighten(p.c, 40));
+      bodyGrad.addColorStop(1, cBase);
       ctx.fillStyle = bodyGrad;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);

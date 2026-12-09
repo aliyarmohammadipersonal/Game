@@ -11,12 +11,23 @@ const hud = $('hud');
 const statusEl = $('status');
 const nameInput = $('nameInput');
 const playBtn = $('playBtn');
+const offlineBtn = $('offlineBtn');
 
 const audio = new GameAudio();
-const net = new Net();
-window.__net = net;
+/* نمونه شبکه در هر بار شروع بازی ساخته می‌شود (آنلاین یا آفلاین) */
+let net = null;
 /* رندرر هنگام ورود به بازی ساخته می‌شود (3D با fallback به 2D) */
 let rend = null;
+
+function enableButtons() {
+  playBtn.disabled = false;
+  if (offlineBtn) offlineBtn.disabled = false;
+}
+
+function disableButtons() {
+  playBtn.disabled = true;
+  if (offlineBtn) offlineBtn.disabled = true;
+}
 
 function ensureRenderer() {
   if (rend) return rend;
@@ -43,11 +54,13 @@ const game = {
   respawnAt: 0,
   lastSnap: null,
   pred: { x: S.WORLD.w / 2, y: S.WORLD.h / 2 },
+  predV: { x: 0, y: 0 }, // سرعت پیش‌بینی (فیزیک نرم)
   keys: {},
   mouse: { x: 0, y: 0, down: false },
   inputAcc: 0,
   lastFireWasLocal: false,
   myLastShotAt: 0,
+  pingTimer: null,
 };
 
 /* خواندن امن نام — storage ممکن است در iframe مسدود باشد (SecurityError) */
@@ -74,102 +87,147 @@ function setStatus(text, isErr) {
   if (text) logConn(text);
 }
 
-playBtn.addEventListener('click', start);
-nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') start(); });
+playBtn.addEventListener('click', () => start('online'));
+if (offlineBtn) offlineBtn.addEventListener('click', () => start('offline'));
+nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') start('online'); });
 
-function start() {
+function start(mode) {
   const name = nameInput.value.trim() || 'بازیکن';
   try { localStorage.setItem('meydan_name', name); } catch { /* بی‌صدا */ }
-  playBtn.disabled = true;
-  setStatus('در حال اتصال…');
+  disableButtons();
+  setStatus(mode === 'offline' ? 'ساخت میدان آفلاین…' : 'در حال اتصال…');
   try {
     audio.init();
     audio.click();
   } catch { /* صدا اختیاری است */ }
   try {
+    if (net && typeof net.destroy === 'function') net.destroy();
+    if (mode === 'offline' && typeof window.__createOfflineNet === 'function') {
+      net = window.__createOfflineNet();
+    } else {
+      net = new Net();
+    }
+    window.__net = net;
+    wireNet(net);
     net.connect(name);
   } catch (e) {
-    setStatus('خطا در شروع اتصال: ' + (e && e.message ? e.message : e), true);
-    playBtn.disabled = false;
+    setStatus('خطا در شروع بازی: ' + (e && e.message ? e.message : e), true);
+    enableButtons();
   }
 }
 
-/* بازخورد مراحل اتصال — تا مشکل دقیق دیده شود */
-net.on('stage', (s) => {
-  if (s === 'ws') {
-    setStatus('در حال اتصال…');
-  } else if (s === 'fallback') {
-    setStatus('اتصال مستقیم در دسترس نیست — در حال استفاده از حالت جایگزین…');
-  }
-});
-
-net.on('fail', (m) => {
-  setStatus(m && m.msg ? m.msg : 'اتصال برقرار نشد — دوباره تلاش کن', true);
-  playBtn.disabled = false;
-});
-
-net.on('init', async () => {
-  setStatus('');
-  playBtn.disabled = false;
-  lobby.classList.add('hidden');
-  hud.hidden = false;
-  game.started = true;
+function quitToLobby() {
+  if (!game.started) return;
+  try {
+    if (net) {
+      net._bye = true;
+      if (typeof net.destroy === 'function') net.destroy();
+      else if (net.ws) net.ws.close();
+    }
+  } catch { /* بی‌صدا */ }
+  game.started = false;
   game.dead = false;
-  const me = net.latest ? net.latest.players.find(p => p.id === net.id) : null;
-  if (me) { game.pred.x = me.x; game.pred.y = me.y; }
-
-  // صبر کوتاه برای آماده شدن کتابخانه 3D (ماژول deferred است)
-  if (!window.__FORCE_2D && typeof window.__createRenderer3D !== 'function' && window.__threeReady) {
-    setStatus('آماده‌سازی گرافیک سه‌بعدی…');
-    await Promise.race([
-      window.__threeReady,
-      new Promise(r => setTimeout(r, 2500)),
-    ]);
-  }
-  ensureRenderer();
-  if (rend) {
-    rend.mouse.x = game.mouse.x;
-    rend.mouse.y = game.mouse.y;
-    rend.cam.x = game.pred.x;
-    rend.cam.y = game.pred.y;
-  }
-  setStatus('');
-
-  audio.spawn();
-  requestAnimationFrame(loop);
-  setInterval(() => net.ping(), 2000);
-  net.ping();
-});
-
-net.on('full', (m) => {
-  setStatus(m.msg || 'میدان پر است', true);
-  playBtn.disabled = false;
-});
-
-net.on('close', () => {
+  if (game.pingTimer) { clearInterval(game.pingTimer); game.pingTimer = null; }
+  hud.hidden = true;
+  $('death').hidden = true;
+  $('scoreboard').hidden = true;
   const cross = $('cross3d');
   if (cross) cross.hidden = true;
-  if (!game.started) {
-    setStatus('اتصال قطع شد — دوباره تلاش کن', true);
-    playBtn.disabled = false;
-    return;
-  }
-  game.started = false;
-  hud.hidden = true;
   lobby.classList.remove('hidden');
-  setStatus('اتصال بازی قطع شد!', true);
-  playBtn.disabled = false;
-});
+  setStatus('به لابی برگشتی — دوباره بازی کن!');
+  enableButtons();
+}
 
-net.on('pong', (ms) => { $('ping').textContent = `پینگ: ${ms}ms`; });
+/* اتصال رویدادها به هر نمونه شبکه (آنلاین یا آفلاین) */
+function wireNet(n) {
+  n.on('stage', (s) => {
+    if (s === 'ws') {
+      setStatus('در حال اتصال…');
+    } else if (s === 'fallback') {
+      setStatus('اتصال مستقیم در دسترس نیست — در حال استفاده از حالت جایگزین…');
+    } else if (s === 'offline') {
+      setStatus('ساخت میدان آفلاین — روح‌ها در راه‌اند…');
+    }
+  });
 
-net.on('state', (snap) => {
-  game.lastSnap = snap;
-  rend.syncBullets(snap);
-  handleEvents(snap);
-  updateHud(snap);
-  if (!$('scoreboard').hidden) updateScoreboard();
-});
+  n.on('fail', (m) => {
+    setStatus(m && m.msg ? m.msg : 'اتصال برقرار نشد — دوباره تلاش کن', true);
+    enableButtons();
+  });
+
+  n.on('init', async () => {
+    setStatus('');
+    enableButtons();
+    lobby.classList.add('hidden');
+    hud.hidden = false;
+    game.started = true;
+    game.dead = false;
+    const me = net.latest ? net.latest.players.find(p => p.id === net.id) : null;
+    if (me) { game.pred.x = me.x; game.pred.y = me.y; }
+    game.predV.x = 0; game.predV.y = 0;
+
+    // صبر کوتاه برای آماده شدن کتابخانه 3D
+    if (!window.__FORCE_2D && typeof window.__createRenderer3D !== 'function' && window.__threeReady) {
+      setStatus('آماده‌سازی گرافیک سه‌بعدی…');
+      await Promise.race([
+        window.__threeReady,
+        new Promise(r => setTimeout(r, 2500)),
+      ]);
+    }
+    ensureRenderer();
+    if (rend) {
+      rend.mouse.x = game.mouse.x;
+      rend.mouse.y = game.mouse.y;
+      rend.cam.x = game.pred.x;
+      rend.cam.y = game.pred.y;
+      // جبران اسنپ‌شات‌هایی که هنگام انتظار آمدند
+      if (game.lastSnap) {
+        rend.syncBullets(game.lastSnap);
+        updateHud(game.lastSnap);
+      }
+    }
+    setStatus('');
+
+    audio.spawn();
+    requestAnimationFrame(loop);
+    if (game.pingTimer) clearInterval(game.pingTimer);
+    game.pingTimer = setInterval(() => { if (net) net.ping(); }, 2000);
+    net.ping();
+  });
+
+  n.on('full', (m) => {
+    setStatus(m.msg || 'میدان پر است', true);
+    enableButtons();
+  });
+
+  n.on('close', () => {
+    const cross = $('cross3d');
+    if (cross) cross.hidden = true;
+    if (game.pingTimer) { clearInterval(game.pingTimer); game.pingTimer = null; }
+    if (net && net._bye) return; // خروج داوطلبانه
+    if (!game.started) {
+      setStatus('اتصال قطع شد — دوباره تلاش کن', true);
+      enableButtons();
+      return;
+    }
+    game.started = false;
+    hud.hidden = true;
+    lobby.classList.remove('hidden');
+    setStatus('اتصال بازی قطع شد!', true);
+    enableButtons();
+  });
+
+  n.on('pong', (ms) => { $('ping').textContent = `پینگ: ${ms}ms`; });
+
+  n.on('state', (snap) => {
+    game.lastSnap = snap;
+    if (!rend) return; // تا ساخت رندرر، فقط بافر می‌شود
+    rend.syncBullets(snap);
+    handleEvents(snap);
+    updateHud(snap);
+    if (!$('scoreboard').hidden) updateScoreboard();
+  });
+}
 
 /* ---------- رویدادهای سرور ---------- */
 
@@ -225,6 +283,8 @@ function handleEvents(snap) {
           game.dead = false;
           game.pred.x = ev.x;
           game.pred.y = ev.y;
+          game.predV.x = 0;
+          game.predV.y = 0;
           $('death').hidden = true;
           audio.spawn();
           toast('دوباره متولد شدی');
@@ -350,6 +410,7 @@ window.addEventListener('keydown', (e) => {
     updateScoreboard();
   }
   if (k === 'r') audio.reload();
+  if (k === 'escape') quitToLobby();
 });
 
 window.addEventListener('keyup', (e) => {
@@ -403,15 +464,22 @@ function predict(dt) {
   let dx = (game.keys['d'] || game.keys['arrowright'] ? 1 : 0) - (game.keys['a'] || game.keys['arrowleft'] ? 1 : 0);
   let dy = (game.keys['s'] || game.keys['arrowdown'] ? 1 : 0) - (game.keys['w'] || game.keys['arrowup'] ? 1 : 0);
 
+  // هدف سرعت (فیزیک نرم — شتاب‌دهی/کاهش تدریجی، هماهنگ با سرور)
+  let tvx = 0, tvy = 0;
   if (dx || dy) {
     const len = Math.hypot(dx, dy);
     const speed = S.PLAYER.speed * (me && me.sp ? 1.35 : 1);
-    dx = (dx / len) * speed * dt;
-    dy = (dy / len) * speed * dt;
-    const [nx, ny] = S.moveWithCollision(game.pred.x, game.pred.y, S.PLAYER.r, dx, dy, S.OBSTACLES, S.WORLD);
-    game.pred.x = nx;
-    game.pred.y = ny;
+    tvx = (dx / len) * speed;
+    tvy = (dy / len) * speed;
   }
+  const mv = S.moveWithVel(
+    game.pred.x, game.pred.y, game.predV.x, game.predV.y,
+    tvx, tvy, dt, S.PLAYER.r, S.OBSTACLES, S.WORLD,
+  );
+  game.pred.x = mv.x;
+  game.pred.y = mv.y;
+  game.predV.x = mv.vx;
+  game.predV.y = mv.vy;
 
   // اصلاح نرم به سمت موقعیت سرور
   if (me) {
@@ -421,6 +489,8 @@ function predict(dt) {
     if (err > 150) {
       game.pred.x = me.x;
       game.pred.y = me.y;
+      game.predV.x = 0;
+      game.predV.y = 0;
     } else if (err > 20) {
       const k = Math.min(1, dt * 5);
       game.pred.x += ex * k;
@@ -443,7 +513,7 @@ function sendInput() {
 }
 
 /* نسخه صفحه — تا مطمئن شویم فایل جدید لود شده (در باکس تاریخچه دیده می‌شود) */
-logConn('نسخه ۴ — گرافیک سه‌بعدی ✓');
+logConn('نسخه ۵ — فیزیک نرم + حالت آفلاین ✓');
 window.__logConn3d = logConn;
 
 /* گزارش وضعیت ماژول 3D پس از لود کامل صفحه */

@@ -8,7 +8,7 @@ const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const { Game, MAX_PLAYERS } = require('./game.js');
 
-const PORT = Number(process.env.PORT) || 3000;
+const PORT = Number(process.env.PORT) || 4000;
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const FONT_DIR = path.join(__dirname, '..', 'node_modules', '@fontsource', 'vazirmatn', 'files');
 const THREE_BUILD_DIR = path.join(__dirname, '..', 'node_modules', 'three', 'build');

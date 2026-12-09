@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>میدان نبرد — تیراندازی چندنفره آنلاین</title>
-  <link rel="stylesheet" href="/style.css?v=4">
+  <link rel="stylesheet" href="/style.css?v=5">
   <script>
     /* آماده‌سازی بارگذاری Three.js (Promise آمادگی گرافیک 3D) */
     window.__threeReady = new Promise(function (resolve) { window.__threeResolve = resolve; });
@@ -45,6 +45,8 @@
 
       <input id="nameInput" type="text" maxlength="16" placeholder="نام خودت رو بنویس" autocomplete="off">
       <button id="playBtn">ورود به میدان</button>
+      <!-- آفلاین: روح‌های ایرانی -->
+      <button id="offlineBtn" class="btn-offline">👻 بازی آفلاین — روح‌های ایرانی</button>
       <div id="status" class="status"></div>
       <pre id="connLog" class="conn-log" hidden></pre>
 
@@ -101,11 +103,12 @@
     <div id="cross3d" hidden></div>
   </div>
 
-  <script src="/js/renderer3d.bundle.js?v=1"></script>
-  <script src="/js/shared.js?v=4"></script>
+  <script src="/js/renderer3d.bundle.js?v=2"></script>
+  <script src="/js/shared.js?v=5"></script>
   <script src="/js/audio.js?v=4"></script>
   <script src="/js/net.js?v=4"></script>
-  <script src="/js/renderer.js?v=4"></script>
-  <script src="/js/main.js?v=4"></script>
+  <script src="/js/renderer.js?v=5"></script>
+  <script src="/js/main.js?v=5"></script>
+  <script src="/js/offline.bundle.js?v=1"></script>
 </body>
 </html>

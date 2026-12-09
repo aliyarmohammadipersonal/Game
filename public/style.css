@@ -199,6 +199,27 @@ html, body {
 
 .conn-log[hidden] { display: none; }
 
+#offlineBtn {
+  margin-top: 10px;
+  width: 100%;
+  padding: 11px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(10, 17, 34, 0.6);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease, transform .1s ease;
+}
+#offlineBtn:hover {
+  border-color: var(--accent2);
+  background: #141d36;
+}
+#offlineBtn:active { transform: translateY(1px); }
+#offlineBtn:disabled { opacity: .6; cursor: wait; }
+
 .controls {
   display: flex;
   flex-wrap: wrap;

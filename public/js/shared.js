@@ -101,6 +101,30 @@
     return [nx, ny];
   }
 
+  /* حرکت نرم (شتاب‌دهی/کاهش تدریجی) — مشترک بین سرور و کلاینت تا هماهنگ بمانند.
+     tvx/tvy سرعت هدف است؛ vx/vy سرعت فعلی (برای لیز خوردن ناشی از برخورد/ضربه). */
+  const MOVE_ACCEL = 9; // چند بار در ثانیه به سرعت هدف نزدیک می‌شویم
+
+  function moveWithVel(x, y, vx, vy, tvx, tvy, dt, r, obstacles, world, accel) {
+    const k = Math.min(1, (accel || MOVE_ACCEL) * dt);
+    vx += (tvx - vx) * k;
+    vy += (tvy - vy) * k;
+
+    let nx = clamp(x + vx * dt, r, world.w - r);
+    let hitX = false;
+    for (let i = 0; i < obstacles.length; i++) {
+      if (circleHitsRect(nx, y, r, obstacles[i])) { nx = x; hitX = true; break; }
+    }
+    let ny = clamp(y + vy * dt, r, world.h - r);
+    let hitY = false;
+    for (let i = 0; i < obstacles.length; i++) {
+      if (circleHitsRect(nx, ny, r, obstacles[i])) { ny = y; hitY = true; break; }
+    }
+    if (hitX) vx = 0;
+    if (hitY) vy = 0;
+    return { x: nx, y: ny, vx, vy };
+  }
+
   function distToSeg(px, py, x1, y1, x2, y2) {
     const dx = x2 - x1, dy = y2 - y1;
     const len2 = dx * dx + dy * dy;
@@ -146,8 +170,8 @@
   function r1(v) { return Math.round(v * 10) / 10; }
 
   return {
-    WORLD, TICK_MS, PLAYER, WEAPONS, POWERUP_TYPES, OBSTACLES,
+    WORLD, TICK_MS, PLAYER, WEAPONS, POWERUP_TYPES, OBSTACLES, MOVE_ACCEL,
     clamp, sanitizeName, circleHitsRect, pointHitsRect, rectClearance,
-    moveWithCollision, distToSeg, segHitsCircle, findSpawn, r1,
+    moveWithCollision, moveWithVel, distToSeg, segHitsCircle, findSpawn, r1,
   };
 });

@@ -83,6 +83,99 @@ function buildProceduralBot(colorHex) {
   return g;
 }
 
+/* روح‌های ایرانی — مدل‌های ساخت دستی برای ربات‌های آفلاین */
+function buildGhost(type) {
+  const g = new THREE.Group();
+  const spectral = (hex, opacity) => new THREE.MeshStandardMaterial({
+    color: hex, emissive: hex, emissiveIntensity: 0.5,
+    transparent: true, opacity: opacity == null ? 0.92 : opacity, roughness: 0.45,
+  });
+  const glowMat = (hex) => new THREE.MeshBasicMaterial({ color: hex });
+  const add = (mesh) => { g.add(mesh); return mesh; };
+
+  if (type === 'div') {
+    // دیو سرخ شاهنامه — شاخ‌دار
+    add(new THREE.Mesh(new THREE.BoxGeometry(13, 14, 9), spectral(0xc1121f))).position.y = 15;
+    const head = add(new THREE.Mesh(new THREE.BoxGeometry(8, 7, 8), spectral(0x8a0f1a)));
+    head.position.y = 25.5;
+    for (const s of [-1, 1]) {
+      const horn = add(new THREE.Mesh(new THREE.ConeGeometry(1.5, 6, 8), spectral(0xf4d35e, 1)));
+      horn.position.set(s * 3, 31, 0);
+      horn.rotation.z = -s * 0.35;
+      const eye = add(new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 8), glowMat(0xffe066)));
+      eye.position.set(s * 1.8, 26, 4.1);
+      const arm = add(new THREE.Mesh(new THREE.BoxGeometry(3.4, 10, 3.8), spectral(0x8a0f1a)));
+      arm.position.set(s * 8.5, 16, 0);
+    }
+  } else if (type === 'peri') {
+    // پری — بال‌های طلایی
+    const body = add(new THREE.Mesh(new THREE.CylinderGeometry(2.4, 3.6, 15, 10), spectral(0xf6c177, 0.95)));
+    body.position.y = 14;
+    const head = add(new THREE.Mesh(new THREE.SphereGeometry(3.6, 12, 12), spectral(0xffe8c4, 0.95)));
+    head.position.y = 24.5;
+    const wings = [];
+    for (const s of [-1, 1]) {
+      const w = add(new THREE.Mesh(new THREE.CircleGeometry(6.5, 20), new THREE.MeshStandardMaterial({
+        color: 0xffd166, emissive: 0xffb703, emissiveIntensity: 0.6,
+        transparent: true, opacity: 0.65, side: THREE.DoubleSide,
+      })));
+      w.position.set(s * 4.5, 19, -1.5);
+      w.rotation.y = s * 0.55;
+      wings.push(w);
+    }
+    g.userData.wings = wings;
+  } else if (type === 'hajji') {
+    // حاجی فیروز — سرخ با صورت سیاه و دایره طلایی
+    const body = add(new THREE.Mesh(new THREE.CylinderGeometry(1.8, 4.6, 16, 10), spectral(0xd62828)));
+    body.position.y = 12;
+    const head = add(new THREE.Mesh(new THREE.SphereGeometry(3.9, 12, 12),
+      new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.6 })));
+    head.position.y = 23.5;
+    const disc = add(new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 0.5, 16), spectral(0xffd166, 1)));
+    disc.position.set(7, 15, 2);
+    disc.rotation.x = Math.PI / 2.4;
+    for (const s of [-1, 1]) {
+      const eye = add(new THREE.Mesh(new THREE.SphereGeometry(0.8, 8, 8), glowMat(0xffffff)));
+      eye.position.set(s * 1.5, 24.2, 3.4);
+    }
+  } else if (type === 'jinn' || type === 'ifrit') {
+    // جن سیاه / عفریت — بدون پا، دُم دودی
+    const c = type === 'jinn' ? 0x1b4965 : 0x6a040f;
+    const ec = type === 'jinn' ? 0x22d3ee : 0xef476f;
+    const tail = add(new THREE.Mesh(new THREE.CylinderGeometry(3.6, 0.5, 14, 10), spectral(c, 0.85)));
+    tail.position.y = 8;
+    const body = add(new THREE.Mesh(new THREE.SphereGeometry(4.4, 12, 12), spectral(c, 0.9)));
+    body.position.y = 17;
+    const head = add(new THREE.Mesh(new THREE.SphereGeometry(3.4, 12, 12), spectral(c, 0.92)));
+    head.position.y = 24;
+    for (const s of [-1, 1]) {
+      const eye = add(new THREE.Mesh(new THREE.SphereGeometry(0.95, 8, 8), glowMat(ec)));
+      eye.position.set(s * 1.4, 24.6, 3);
+    }
+    if (type === 'ifrit') {
+      for (const s of [-1, 1]) {
+        const horn = add(new THREE.Mesh(new THREE.ConeGeometry(1, 4, 7), spectral(0x141414, 1)));
+        horn.position.set(s * 2, 28, 0);
+        horn.rotation.z = -s * 0.3;
+      }
+    }
+  } else {
+    // لولو — عبای تیره با نقاب آبی
+    const shroud = add(new THREE.Mesh(new THREE.CylinderGeometry(1.4, 4.4, 18, 10), spectral(0x22223b, 0.95)));
+    shroud.position.y = 11;
+    const face = add(new THREE.Mesh(new THREE.SphereGeometry(3.5, 12, 12), spectral(0x2563eb, 0.95)));
+    face.position.y = 22.5;
+    for (const s of [-1, 1]) {
+      const eye = add(new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 8), glowMat(0xffffff)));
+      eye.position.set(s * 1.4, 23.2, 3);
+    }
+    const grin = add(new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.7, 0.7), glowMat(0xffffff)));
+    grin.position.set(0, 21, 3.2);
+  }
+  g.userData.ghost = true;
+  return g;
+}
+
 class Renderer3D {
   constructor(canvas) {
     this.canvas = canvas;
@@ -253,7 +346,10 @@ class Renderer3D {
     }
   }
 
-  _makeModel(colorHex) {
+  _makeModel(colorHex, ghostType) {
+    if (ghostType) {
+      return { object: buildGhost(ghostType), mixer: null, actions: null, current: null, ghost: true };
+    }
     if (this.template && this.template.scene) {
       const obj = skeletonClone(this.template.scene);
       const ent = { object: obj, mixer: null, actions: null, current: null };
@@ -269,11 +365,14 @@ class Renderer3D {
   }
 
   _swapModel(entity) {
-    if (entity.model) {
-      entity.group.remove(entity.model.object);
+    if (entity.wrap) {
+      entity.group.remove(entity.wrap);
+      if (entity.model && entity.model.mixer) entity.model.mixer.stopAllAction();
     }
-    entity.model = this._makeModel(entity.colorNum);
-    entity.group.add(entity.model.object);
+    entity.model = this._makeModel(entity.colorNum, entity.ghostType);
+    entity.wrap = new THREE.Group();
+    entity.wrap.add(entity.model.object);
+    entity.group.add(entity.wrap);
     entity.clipState = null;
   }
 
@@ -338,12 +437,19 @@ class Renderer3D {
     this.scene.add(group);
 
     e = {
-      group, ring, label, hpFill, hpLast: -1,
+      group, ring, label, hpBg, hpFill, gun, hpLast: -1, wLast: null,
+      pid: p.id,
+      ghostType: (window.__ghostSkins && window.__ghostSkins[p.id]) || null,
       colorNum,
-      model: null,
+      model: null, wrap: null,
       speed: 0,
       lastX: p.x, lastY: p.y,
       walkPhase: Math.random() * Math.PI * 2,
+      phase: Math.random() * Math.PI * 2,
+      spawnAt: performance.now(),
+      wasAlive: true,
+      dieAt: 0,
+      pulse: 0,
       name: p.n,
     };
     this._swapModel(e);
@@ -565,19 +671,53 @@ class Renderer3D {
       } else { x = p.x; y = p.y; }
 
       e.group.position.set(x, 0, y);
-      e.group.visible = p.al === 1;
-      if (p.al !== 1) continue;
+
+      // گذار مرگ/تولد
+      if (p.al === 1 && !e.wasAlive) {
+        e.spawnAt = now;
+        e.hpLast = -1;
+        e.wLast = null;
+        if (e.wrap) e.wrap.rotation.set(0, 0, 0);
+      }
+      if (p.al === 0 && e.wasAlive) e.dieAt = now;
+      e.wasAlive = p.al === 1;
+
+      if (p.al !== 1) {
+        // جسد: سقوط نرم تا ۷۰۰ میلی‌ثانیه
+        const dieAge = e.dieAt ? now - e.dieAt : 9999;
+        if (dieAge < 700) {
+          e.group.visible = true;
+          const ft = Math.min(1, dieAge / 450);
+          if (e.wrap) e.wrap.rotation.x = -ft * Math.PI * 0.48;
+          e.gun.visible = false;
+          e.hpBg.visible = false;
+          e.hpFill.visible = false;
+        } else {
+          e.group.visible = false;
+        }
+        continue;
+      }
+      e.group.visible = true;
+      e.gun.visible = true;
+      e.hpBg.visible = true;
+      e.hpFill.visible = true;
+      if (e.wrap && Math.abs(e.wrap.rotation.x) > 0.001) e.wrap.rotation.x = 0;
 
       // جهت نشانه
       e.group.rotation.y = Math.PI / 2 - p.a + YAW_OFFSET;
 
-      // نوار سلامتی
+      // نوار سلامتی + پالس ضربه/آیتم
       if (p.hp !== e.hpLast) {
+        if (e.hpLast >= 0 && p.hp < e.hpLast) e.pulse = now;
         e.hpLast = p.hp;
         const frac = Math.max(0, Math.min(1, p.hp / 100));
         e.hpFill.scale.x = 32 * frac;
         e.hpFill.position.x = -16 * (1 - frac);
         e.hpFill.material.color.setHex(frac > 0.5 ? 0x4ade80 : frac > 0.25 ? 0xfacc15 : 0xef476f);
+      }
+      if (p.w !== e.wLast) {
+        if (e.wLast !== null) e.pulse = now;
+        e.wLast = p.w;
       }
 
       // سرعت (برای انیمیشن)
@@ -587,6 +727,22 @@ class Renderer3D {
       e.lastX = x; e.lastY = y;
 
       this._animate(e, p, dt, now);
+
+      // آبجکت: تولد پرشی + فشردگی سرعت + پالس ضربه (فیزیک نرم)
+      if (e.wrap) {
+        const age = now - e.spawnAt;
+        let pop = 1;
+        if (age < 420) {
+          const t = Math.max(0, age / 420);
+          const c1 = 1.70158, c3 = c1 + 1;
+          const eob = 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+          pop = 0.35 + 0.65 * eob;
+        }
+        const sq = Math.min(e.speed / 550, 1) * 0.07;
+        let ps = 1;
+        if (now - e.pulse < 230) ps = 1 + Math.sin(((now - e.pulse) / 230) * Math.PI) * 0.13;
+        e.wrap.scale.set(pop * (1 + sq) * ps, pop * (1 - sq * 0.7) * ps, pop * (1 + sq) * ps);
+      }
     }
 
     for (const id of [...this.entities.keys()]) {
@@ -597,6 +753,19 @@ class Renderer3D {
   _animate(e, p, dt, now) {
     const model = e.model;
     if (!model) return;
+
+    if (model.ghost) {
+      // شناوری روح‌ها — حرکت نرم و ترسناک
+      const ud = model.object.userData;
+      model.object.position.y = 5 + Math.sin(now / 430 + e.phase) * 1.7;
+      model.object.rotation.z = Math.sin(now / 660 + e.phase) * 0.07;
+      if (ud.wings) {
+        const f = Math.sin(now / 150 + e.phase) * 0.38;
+        ud.wings[0].rotation.z = 0.45 + f;
+        ud.wings[1].rotation.z = -0.45 - f;
+      }
+      return;
+    }
 
     if (model.mixer) {
       // انتخاب کلیپ: دویدن / راه رفتن / ایستادن
@@ -632,7 +801,7 @@ class Renderer3D {
       L.armL.rotation.x = -s * 0.8;
       L.armR.rotation.x = s * 0.8;
     }
-    void p; void now;
+    void p;
   }
 
   _stepBullets(dt) {
