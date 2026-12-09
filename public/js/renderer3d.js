@@ -3,8 +3,8 @@
    تکسچرها: از examples/textures ریپازتوری three.js (MIT)
    هندسه مپ: دقیقاً از OBSTACLES مشترک سرور ساخته می‌شود تا برخوردها صددرصد هماهنگ بمانند */
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
+import { GLTFLoader } from '../../node_modules/three/examples/jsm/loaders/GLTFLoader.js';
+import { clone as skeletonClone } from '../../node_modules/three/examples/jsm/utils/SkeletonUtils.js';
 
 const S = window.SHARED;
 

@@ -446,6 +446,13 @@ function sendInput() {
 logConn('نسخه ۴ — گرافیک سه‌بعدی ✓');
 window.__logConn3d = logConn;
 
+/* گزارش وضعیت ماژول 3D پس از لود کامل صفحه */
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    logConn(window.__createRenderer3D ? 'ماژول 3D آماده ✓' : '⚠️ ماژول 3D لود نشد — حالت 2D فعال می‌شود');
+  }, 250);
+});
+
 let lastTs = 0;
 
 function loop(ts) {
