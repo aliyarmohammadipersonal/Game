@@ -164,6 +164,23 @@ html, body {
 .status { min-height: 22px; margin-top: 10px; font-size: 13px; color: var(--muted); }
 .status.err { color: var(--danger); }
 
+.conn-log {
+  margin-top: 8px;
+  font-size: 11px;
+  font-family: inherit;
+  color: var(--muted);
+  background: #0a1122;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 10px;
+  text-align: right;
+  white-space: pre-wrap;
+  max-height: 90px;
+  overflow-y: auto;
+}
+
+.conn-log[hidden] { display: none; }
+
 .controls {
   display: flex;
   flex-wrap: wrap;

@@ -4,7 +4,26 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>میدان نبرد — تیراندازی چندنفره آنلاین</title>
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/style.css?v=2">
+  <script>
+    /* گزارش خطاهای زودهنگام — هیچ خطایی نباید بی‌صدا بماند */
+    window.__fatal = function (msg) {
+      try {
+        var el = document.getElementById('status');
+        if (el) { el.textContent = '⚠️ ' + msg; el.className = 'status err'; }
+        var btn = document.getElementById('playBtn');
+        if (btn) btn.disabled = false;
+        var log = document.getElementById('connLog');
+        if (log) { log.hidden = false; log.textContent += (log.textContent ? '\n' : '') + '❌ ' + msg; }
+      } catch (e) { /* آخرین تلاش */ }
+    };
+    window.addEventListener('error', function (e) {
+      window.__fatal(e && e.message ? e.message : 'خطای ناشناخته در برنامه');
+    });
+    window.addEventListener('unhandledrejection', function (e) {
+      window.__fatal(e && e.reason && e.reason.message ? e.reason.message : 'خطای ناشناخته در برنامه');
+    });
+  </script>
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -19,6 +38,7 @@
       <input id="nameInput" type="text" maxlength="16" placeholder="نام خودت رو بنویس" autocomplete="off">
       <button id="playBtn">ورود به میدان</button>
       <div id="status" class="status"></div>
+      <pre id="connLog" class="conn-log" hidden></pre>
 
       <div class="controls">
         <span><b>WASD</b> حرکت</span>
@@ -72,10 +92,10 @@
     <div id="toasts"></div>
   </div>
 
-  <script src="/js/shared.js"></script>
-  <script src="/js/audio.js"></script>
-  <script src="/js/net.js"></script>
-  <script src="/js/renderer.js"></script>
-  <script src="/js/main.js"></script>
+  <script src="/js/shared.js?v=2"></script>
+  <script src="/js/audio.js?v=2"></script>
+  <script src="/js/net.js?v=2"></script>
+  <script src="/js/renderer.js?v=2"></script>
+  <script src="/js/main.js?v=2"></script>
 </body>
 </html>

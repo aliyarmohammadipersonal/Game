@@ -31,13 +31,28 @@ const game = {
   myLastShotAt: 0,
 };
 
-nameInput.value = localStorage.getItem('meydan_name') || '';
+/* خواندن امن نام — storage ممکن است در iframe مسدود باشد (SecurityError) */
+try {
+  nameInput.value = localStorage.getItem('meydan_name') || '';
+} catch {
+  nameInput.value = '';
+}
 
 /* ---------- لابی ---------- */
+
+function logConn(text) {
+  try {
+    const log = $('connLog');
+    if (!log || !text) return;
+    log.hidden = false;
+    log.textContent += (log.textContent ? '\n' : '') + text;
+  } catch { /* بی‌صدا */ }
+}
 
 function setStatus(text, isErr) {
   statusEl.textContent = text || '';
   statusEl.className = isErr ? 'status err' : 'status';
+  if (text) logConn(text);
 }
 
 playBtn.addEventListener('click', start);

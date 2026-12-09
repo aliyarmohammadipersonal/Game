@@ -35,10 +35,10 @@ console.log('— تست شلیک، برخورد و کشتن —');
   const g = new Game();
   const a = g.addPlayer(fakeWs, 'تیرانداز');
   const b = g.addPlayer(fakeWs, 'قربانی');
-  // b دقیقاً روبه‌روی a (زاویه 0 = راست)
-  b.x = a.x + 70;
-  b.y = a.y;
-  a.input.a = 0;
+  // مسیر تیر قطعی و باز: کانال افقی y=1300 (زیر همه موانع)
+  a.x = 300; a.y = 1300;
+  b.x = 400; b.y = 1300;
+  a.input.a = 0; // راست — مستقیم به سمت b
   a.input.f = 1;
 
   const t0 = Date.now();
@@ -65,9 +65,9 @@ console.log('— تست گلوله به دیوار —');
 {
   const g = new Game();
   const a = g.addPlayer(fakeWs, 'تیر');
-  // شلیک به سمت بالا-چپ به سمت نزدیک‌ترین مانع
-  const target = S.OBSTACLES[0]; // مرکز
-  a.input.a = Math.atan2(target.y - a.y, target.x - a.x);
+  // شلیک قطعی به سمت بالا از کانال پایین — به مانع مرکزی/پایینی می‌خورد
+  a.x = 1000; a.y = 1300;
+  a.input.a = -Math.PI / 2;
   a.input.f = 1;
   const t0 = Date.now();
   let sawWall = false, bulletsGone = false;

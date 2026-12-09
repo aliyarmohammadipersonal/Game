@@ -21,7 +21,17 @@ const dom = new JSDOM(html, {
   virtualConsole: vc,
 });
 
-const { window } = dom;
+const { window} = dom;
+
+// حالت NO_STORAGE: شبیه‌سازی iframe مسدود — باید با وجود خطای storage هم بازی شروع شود
+if (process.env.NO_STORAGE) {
+  window.localStorage.getItem = function () {
+    throw new Error('SecurityError: storage is blocked in this frame');
+  };
+  window.localStorage.setItem = function () {
+    throw new Error('SecurityError: storage is blocked in this frame');
+  };
+}
 
 window.addEventListener('error', (e) => errors.push('window.error: ' + (e.error && e.error.stack || e.message)));
 
