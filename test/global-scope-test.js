@@ -53,7 +53,7 @@ if (typeof dom.window.__fatal !== 'function') problems.push('گزارش‌گر �
 const btn = dom.window.document.getElementById('playBtn');
 if (!btn) problems.push('دکمه playBtn نیست');
 const log = dom.window.document.getElementById('connLog');
-if (!log || log.hidden || !log.textContent.includes('نسخه ۶')) {
+if (!log || log.hidden || !log.textContent.includes('نسخه ۷')) {
   problems.push('نشانگر نسخه صفحه در تاریخچه نیست — یعنی main تا انتها اجرا نشده');
 }
 if (!dom.window.document.getElementById('offlineBtn')) {
@@ -78,5 +78,5 @@ if (problems.length) {
   process.exit(1);
 }
 
-console.log('✅ اسکریپت‌ها در scope سراسری مشترک بدون تعارض لود شدند (نسخه ۶ فعال)');
+console.log('✅ اسکریپت‌ها در scope سراسری مشترک بدون تعارض لود شدند (نسخه ۷ فعال)');
 process.exit(0);

@@ -43,6 +43,7 @@ class BotDriver {
         wanderAt: 0,
         seed: Math.random() * 1000,
         lastX: 0, lastY: 0, lastT: 0,
+        jumpAt: 0,
       };
       this.st.set(id, s);
     }
@@ -140,8 +141,11 @@ class BotDriver {
       const py = p.y + Math.sin(moveAng) * probe;
       let blocked = false;
       for (const o of S.OBSTACLES) {
-        if (S.circleHitsRect(px, py, S.PLAYER.r + 4, o)) { blocked = true; break; }
+        const top = Number.isFinite(o.height) ? o.height : 22;
+        if (p.z < top && S.circleHitsRect(px, py, S.PLAYER.r + 4, o)) { blocked = true; break; }
       }
+      const jump = blocked && p.grounded && now >= s.jumpAt;
+      if (jump) s.jumpAt = now + 1100;
       if (blocked || px < 30 || py < 30 || px > S.WORLD.w - 30 || py > S.WORLD.h - 30) {
         moveAng += (s.seed % 2 < 1 ? 1 : -1) * (Math.PI / 2.3);
       }
@@ -171,7 +175,7 @@ class BotDriver {
       const W = S.WEAPONS[p.weapon];
       const rl = p.ammo < W.mag * 0.25 && Math.random() < 0.05;
 
-      g.setInput(id, { u, d, l, r, a: s.aim, f: fire, rl }, now);
+      g.setInput(id, { u, d, l, r, a: s.aim, f: fire, rl, j: jump }, now);
     }
   }
 }

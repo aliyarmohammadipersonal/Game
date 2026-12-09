@@ -22,15 +22,19 @@
         const TICK_MS = 1e3 / 30;
         const PLAYER = {
           r: 16,
+          height: 30,
           speed: 240,
           hp: 100,
           respawnMs: 3e3,
           spawnGap: 160
         };
+        const JUMP_VELOCITY = 430;
+        const GRAVITY = 980;
+        const BULLET_HEIGHT = 15;
         const WEAPONS = {
           pistol: {
             key: "pistol",
-            name: "\u062A\u0641\u0646\u06AF",
+            name: "\u062A\u067E\u0627\u0646\u0686\u0647",
             dmg: 26,
             rate: 340,
             speed: 760,
@@ -75,25 +79,71 @@
             spread: 6e-3,
             pellets: 1,
             color: "#a78bfa"
+          },
+          rifle: {
+            key: "rifle",
+            name: "\u062A\u0641\u0646\u06AF \u062A\u0647\u0627\u062C\u0645\u06CC",
+            dmg: 18,
+            rate: 145,
+            speed: 1040,
+            mag: 30,
+            reload: 1650,
+            spread: 0.055,
+            pellets: 1,
+            color: "#38bdf8"
+          },
+          revolver: {
+            key: "revolver",
+            name: "\u0647\u0641\u062A\u200C\u062A\u06CC\u0631",
+            dmg: 48,
+            rate: 520,
+            speed: 930,
+            mag: 6,
+            reload: 1450,
+            spread: 0.024,
+            pellets: 1,
+            color: "#fbbf24"
+          },
+          crossbow: {
+            key: "crossbow",
+            name: "\u06A9\u0645\u0627\u0646 \u067E\u0648\u0644\u0627\u062F\u06CC",
+            dmg: 58,
+            rate: 850,
+            speed: 1500,
+            mag: 4,
+            reload: 1850,
+            spread: 0.012,
+            pellets: 1,
+            color: "#e2e8f0"
           }
         };
-        const POWERUP_TYPES = ["health", "speed", "smg", "shotgun", "sniper"];
+        const POWERUP_TYPES = ["health", "speed", "smg", "shotgun", "sniper", "rifle", "revolver", "crossbow"];
         const OBSTACLES = [
-          { x: 910, y: 610, w: 180, h: 180 },
-          { x: 840, y: 240, w: 320, h: 34 },
-          { x: 840, y: 1126, w: 320, h: 34 },
-          { x: 460, y: 520, w: 34, h: 360 },
-          { x: 1506, y: 520, w: 34, h: 360 },
-          { x: 220, y: 220, w: 200, h: 44 },
-          { x: 1580, y: 220, w: 200, h: 44 },
-          { x: 220, y: 1136, w: 200, h: 44 },
-          { x: 1580, y: 1136, w: 200, h: 44 },
-          { x: 660, y: 180, w: 44, h: 180 },
-          { x: 1296, y: 180, w: 44, h: 180 },
-          { x: 660, y: 1040, w: 44, h: 180 },
-          { x: 1296, y: 1040, w: 44, h: 180 },
-          { x: 180, y: 620, w: 160, h: 44 },
-          { x: 1660, y: 620, w: 160, h: 44 }
+          { x: 910, y: 610, w: 180, h: 180, height: 44, parkour: true },
+          { x: 840, y: 240, w: 320, h: 34, height: 24 },
+          { x: 840, y: 1126, w: 320, h: 34, height: 24 },
+          { x: 460, y: 520, w: 34, h: 360, height: 38 },
+          { x: 1506, y: 520, w: 34, h: 360, height: 38 },
+          { x: 220, y: 220, w: 200, h: 44, height: 28 },
+          { x: 1580, y: 220, w: 200, h: 44, height: 28 },
+          { x: 220, y: 1136, w: 200, h: 44, height: 28 },
+          { x: 1580, y: 1136, w: 200, h: 44, height: 28 },
+          { x: 660, y: 180, w: 44, h: 180, height: 46, parkour: true },
+          { x: 1296, y: 180, w: 44, h: 180, height: 46, parkour: true },
+          { x: 660, y: 1040, w: 44, h: 180, height: 46, parkour: true },
+          { x: 1296, y: 1040, w: 44, h: 180, height: 46, parkour: true },
+          { x: 180, y: 620, w: 160, h: 44, height: 30 },
+          { x: 1660, y: 620, w: 160, h: 44, height: 30 },
+          { x: 540, y: 385, w: 96, h: 54, height: 34, parkour: true },
+          { x: 1364, y: 385, w: 96, h: 54, height: 34, parkour: true },
+          { x: 540, y: 965, w: 96, h: 54, height: 34, parkour: true },
+          { x: 1364, y: 965, w: 96, h: 54, height: 34, parkour: true },
+          { x: 760, y: 430, w: 80, h: 42, height: 48, parkour: true },
+          { x: 1160, y: 930, w: 80, h: 42, height: 48, parkour: true },
+          { x: 760, y: 815, w: 80, h: 42, height: 48, parkour: true },
+          { x: 1160, y: 543, w: 80, h: 42, height: 48, parkour: true },
+          { x: 830, y: 510, w: 42, h: 80, height: 58, parkour: true },
+          { x: 1128, y: 800, w: 42, h: 90, height: 58, parkour: true }
         ];
         function clamp(v, lo, hi) {
           return v < lo ? lo : v > hi ? hi : v;
@@ -142,14 +192,17 @@
           return [nx, ny];
         }
         const MOVE_ACCEL = 9;
-        function moveWithVel(x, y, vx, vy, tvx, tvy, dt, r, obstacles, world, accel) {
+        function moveWithVel(x, y, vx, vy, tvx, tvy, dt, r, obstacles, world, accel, elevation) {
           const k = Math.min(1, (accel || MOVE_ACCEL) * dt);
+          const z = Number.isFinite(elevation) ? elevation : 0;
+          const blocksAtHeight = (o) => z < (Number.isFinite(o.height) ? o.height : 22) - 1e-3;
           vx += (tvx - vx) * k;
           vy += (tvy - vy) * k;
           let nx = clamp(x + vx * dt, r, world.w - r);
           let hitX = false;
           for (let i = 0; i < obstacles.length; i++) {
-            if (circleHitsRect(nx, y, r, obstacles[i])) {
+            const o = obstacles[i];
+            if (blocksAtHeight(o) && circleHitsRect(nx, y, r, o)) {
               nx = x;
               hitX = true;
               break;
@@ -158,7 +211,8 @@
           let ny = clamp(y + vy * dt, r, world.h - r);
           let hitY = false;
           for (let i = 0; i < obstacles.length; i++) {
-            if (circleHitsRect(nx, ny, r, obstacles[i])) {
+            const o = obstacles[i];
+            if (blocksAtHeight(o) && circleHitsRect(nx, ny, r, o)) {
               ny = y;
               hitY = true;
               break;
@@ -167,6 +221,38 @@
           if (hitX) vx = 0;
           if (hitY) vy = 0;
           return { x: nx, y: ny, vx, vy };
+        }
+        function surfaceHeightAt(x, y, obstacles, radius) {
+          const r = radius == null ? PLAYER.r * 0.8 : Math.max(0, radius);
+          let height = 0;
+          for (let i = 0; i < obstacles.length; i++) {
+            const o = obstacles[i];
+            const top = Number.isFinite(o.height) ? o.height : 22;
+            if (top > height && rectClearance(x, y, o) <= r) height = top;
+          }
+          return height;
+        }
+        function stepVertical(z, vz, grounded, jumpPressed, support, dt) {
+          let nextZ = Math.max(0, Number.isFinite(z) ? z : 0);
+          let nextVz = Number.isFinite(vz) ? vz : 0;
+          let onGround = !!grounded;
+          const floor = Math.max(0, Number.isFinite(support) ? support : 0);
+          const frame = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.1);
+          if (onGround && jumpPressed) {
+            nextVz = JUMP_VELOCITY;
+            onGround = false;
+          }
+          if (onGround) {
+            if (floor >= nextZ - 0.05) return { z: floor, vz: 0, grounded: true };
+            onGround = false;
+            nextVz = 0;
+          }
+          nextZ = Math.max(0, nextZ + nextVz * frame - 0.5 * GRAVITY * frame * frame);
+          nextVz -= GRAVITY * frame;
+          if (nextVz < 0 && nextZ <= floor + 0.5) {
+            return { z: floor, vz: 0, grounded: true };
+          }
+          return { z: nextZ, vz: nextVz, grounded: false };
         }
         function distToSeg(px, py, x1, y1, x2, y2) {
           const dx = x2 - x1, dy = y2 - y1;
@@ -227,6 +313,9 @@
           POWERUP_TYPES,
           OBSTACLES,
           MOVE_ACCEL,
+          JUMP_VELOCITY,
+          GRAVITY,
+          BULLET_HEIGHT,
           clamp,
           sanitizeName,
           circleHitsRect,
@@ -234,6 +323,8 @@
           rectClearance,
           moveWithCollision,
           moveWithVel,
+          surfaceHeightAt,
+          stepVertical,
           distToSeg,
           segHitsCircle,
           findSpawn,
@@ -279,6 +370,9 @@
             x: spawn.x,
             y: spawn.y,
             a: 0,
+            z: 0,
+            vz: 0,
+            grounded: true,
             hp: S.PLAYER.hp,
             alive: true,
             respawnAt: 0,
@@ -290,7 +384,7 @@
             vx: 0,
             vy: 0,
             // سرعت فعلی (فیزیک نرم + لیز خوردن ضربه)
-            input: { u: 0, d: 0, l: 0, r: 0, a: 0, f: 0, rl: 0 },
+            input: { u: 0, d: 0, l: 0, r: 0, a: 0, f: 0, rl: 0, j: 0, jp: 0 },
             kills: 0,
             deaths: 0,
             color: COLORS[this.colorSeq++ % COLORS.length],
@@ -325,6 +419,9 @@
           i.r = msg.r ? 1 : 0;
           i.f = msg.f ? 1 : 0;
           i.rl = msg.rl ? 1 : 0;
+          const jump = msg.j ? 1 : 0;
+          if (jump && !i.j) i.jp = 1;
+          i.j = jump;
           if (typeof msg.a === "number" && isFinite(msg.a)) i.a = msg.a;
         }
         /* ---------- حلقه بازی ---------- */
@@ -361,11 +458,35 @@
             tvx = dx / len * speed;
             tvy = dy / len * speed;
           }
-          const mv = S.moveWithVel(p.x, p.y, p.vx, p.vy, tvx, tvy, dt, S.PLAYER.r, S.OBSTACLES, S.WORLD);
+          const jumpRequested = !!i.jp;
+          i.jp = 0;
+          const wasGrounded = p.grounded;
+          const jumpVelocity = wasGrounded && jumpRequested ? S.JUMP_VELOCITY : p.vz;
+          const airborneForMove = !wasGrounded || wasGrounded && jumpRequested;
+          const moveHeight = airborneForMove ? Math.max(p.z, p.z + jumpVelocity * dt - 0.5 * S.GRAVITY * dt * dt) : p.z;
+          const mv = S.moveWithVel(
+            p.x,
+            p.y,
+            p.vx,
+            p.vy,
+            tvx,
+            tvy,
+            dt,
+            S.PLAYER.r,
+            S.OBSTACLES,
+            S.WORLD,
+            S.MOVE_ACCEL,
+            moveHeight
+          );
           p.x = mv.x;
           p.y = mv.y;
           p.vx = mv.vx;
           p.vy = mv.vy;
+          const support = S.surfaceHeightAt(p.x, p.y, S.OBSTACLES, S.PLAYER.r * 0.8);
+          const vz = S.stepVertical(p.z, p.vz, wasGrounded, jumpRequested, support, dt);
+          p.z = vz.z;
+          p.vz = vz.vz;
+          p.grounded = vz.grounded;
           if (typeof i.a === "number") p.a = i.a;
           if (p.ammo <= 0 && !p.reloading) {
             p.reloading = now + W.reload;
@@ -391,6 +512,7 @@
               id,
               x: mx,
               y: my,
+              z: p.z + S.BULLET_HEIGHT,
               vx: Math.cos(ang) * W.speed,
               vy: Math.sin(ang) * W.speed,
               o: p.id,
@@ -418,7 +540,9 @@
                 break;
               }
               for (let oi = 0; oi < S.OBSTACLES.length; oi++) {
-                if (S.pointHitsRect(b.x, b.y, S.OBSTACLES[oi], 3)) {
+                const wall = S.OBSTACLES[oi];
+                const top = Number.isFinite(wall.height) ? wall.height : 22;
+                if ((Number.isFinite(b.z) ? b.z : S.BULLET_HEIGHT) <= top && S.pointHitsRect(b.x, b.y, wall, 3)) {
                   remove = true;
                   this.events.push({ k: "wall", x: S.r1(b.x), y: S.r1(b.y) });
                   break;
@@ -427,6 +551,8 @@
               if (remove) break;
               for (const p of this.players.values()) {
                 if (!p.alive || p.id === b.o) continue;
+                const bulletZ = Number.isFinite(b.z) ? b.z : S.BULLET_HEIGHT;
+                if (bulletZ < p.z - 3 || bulletZ > p.z + S.PLAYER.height + 3) continue;
                 if (S.segHitsCircle(px, py, b.x, b.y, p.x, p.y, S.PLAYER.r + 3)) {
                   this.damage(p, b, now);
                   remove = true;
@@ -471,6 +597,9 @@
           const spawn = S.findSpawn(S.OBSTACLES, S.WORLD, [...this.players.values()]);
           p.x = spawn.x;
           p.y = spawn.y;
+          p.z = 0;
+          p.vz = 0;
+          p.grounded = true;
           p.hp = S.PLAYER.hp;
           p.alive = true;
           p.respawnAt = 0;
@@ -488,19 +617,32 @@
           if (this.powerups.size < MAX_POWERUPS && now - this.lastPowerup > POWERUP_INTERVAL) {
             this.lastPowerup = now;
             const players = [...this.players.values()];
-            const spot = S.findSpawn(S.OBSTACLES, S.WORLD, [], 60);
+            const platforms = S.OBSTACLES.filter((o) => o.parkour && o.w >= 44 && o.h >= 44);
+            let spot;
+            if (platforms.length && Math.random() < 0.35) {
+              const platform = platforms[Math.floor(Math.random() * platforms.length)];
+              spot = {
+                x: Math.round(platform.x + platform.w / 2),
+                y: Math.round(platform.y + platform.h / 2),
+                z: platform.height
+              };
+            } else {
+              const ground = S.findSpawn(S.OBSTACLES, S.WORLD, [], 60);
+              spot = { x: ground.x, y: ground.y, z: 0 };
+            }
             const far = players.every((p) => !p.alive || Math.hypot(p.x - spot.x, p.y - spot.y) > 110);
             if (far) {
               const roll = Math.random();
-              const type = roll < 0.3 ? "health" : roll < 0.5 ? "speed" : roll < 0.68 ? "smg" : roll < 0.84 ? "shotgun" : "sniper";
+              const type = roll < 0.2 ? "health" : roll < 0.34 ? "speed" : roll < 0.46 ? "smg" : roll < 0.57 ? "shotgun" : roll < 0.67 ? "sniper" : roll < 0.79 ? "rifle" : roll < 0.9 ? "revolver" : "crossbow";
               const id = "u" + this.idSeq++;
-              this.powerups.set(id, { id, type, x: spot.x, y: spot.y, born: now });
+              this.powerups.set(id, { id, type, x: spot.x, y: spot.y, z: spot.z, born: now });
             }
           }
           const taken = [];
           for (const pu of this.powerups.values()) {
             for (const p of this.players.values()) {
               if (!p.alive) continue;
+              if (Math.abs(p.z - (Number.isFinite(pu.z) ? pu.z : 0)) > 24) continue;
               if (Math.hypot(p.x - pu.x, p.y - pu.y) >= S.PLAYER.r + 15) continue;
               if (pu.type === "health" && p.hp >= S.PLAYER.hp) continue;
               if (pu.type === "health") {
@@ -530,6 +672,9 @@
               c: p.color,
               x: S.r1(p.x),
               y: S.r1(p.y),
+              z: S.r1(p.z),
+              vz: S.r1(p.vz),
+              gr: p.grounded ? 1 : 0,
               a: Math.round(p.a * 100) / 100,
               hp: Math.max(0, Math.round(p.hp)),
               w: p.weapon,
@@ -547,6 +692,7 @@
               id: b.id,
               x: S.r1(b.x),
               y: S.r1(b.y),
+              z: S.r1(Number.isFinite(b.z) ? b.z : S.BULLET_HEIGHT),
               vx: Math.round(b.vx),
               vy: Math.round(b.vy),
               o: b.o,
@@ -555,7 +701,7 @@
           }
           const powerups = [];
           for (const pu of this.powerups.values()) {
-            powerups.push({ id: pu.id, ty: pu.type, x: pu.x, y: pu.y });
+            powerups.push({ id: pu.id, ty: pu.type, x: pu.x, y: pu.y, z: Number.isFinite(pu.z) ? pu.z : 0 });
           }
           return {
             t: "state",
@@ -617,7 +763,8 @@
               seed: Math.random() * 1e3,
               lastX: 0,
               lastY: 0,
-              lastT: 0
+              lastT: 0,
+              jumpAt: 0
             };
             this.st.set(id, s);
           }
@@ -714,11 +861,14 @@
             const py = p.y + Math.sin(moveAng) * probe;
             let blocked = false;
             for (const o of S.OBSTACLES) {
-              if (S.circleHitsRect(px, py, S.PLAYER.r + 4, o)) {
+              const top = Number.isFinite(o.height) ? o.height : 22;
+              if (p.z < top && S.circleHitsRect(px, py, S.PLAYER.r + 4, o)) {
                 blocked = true;
                 break;
               }
             }
+            const jump = blocked && p.grounded && now >= s.jumpAt;
+            if (jump) s.jumpAt = now + 1100;
             if (blocked || px < 30 || py < 30 || px > S.WORLD.w - 30 || py > S.WORLD.h - 30) {
               moveAng += (s.seed % 2 < 1 ? 1 : -1) * (Math.PI / 2.3);
             }
@@ -742,7 +892,7 @@
             }
             const W = S.WEAPONS[p.weapon];
             const rl = p.ammo < W.mag * 0.25 && Math.random() < 0.05;
-            g.setInput(id, { u, d, l, r, a: s.aim, f: fire, rl }, now);
+            g.setInput(id, { u, d, l, r, a: s.aim, f: fire, rl, j: jump }, now);
           }
         }
       };
@@ -814,7 +964,8 @@
           r: inp.r,
           a: inp.a,
           f: inp.f,
-          rl: inp.rl
+          rl: inp.rl,
+          j: inp.j
         }, Date.now());
       }
       ping() {

@@ -8,6 +8,7 @@ const { JSDOM, VirtualConsole } = require('jsdom');
 const ROOT = path.join(__dirname, '..', 'public');
 const errors = [];
 const fetchLog = [];
+const inputBodies = [];
 
 const vc = new VirtualConsole();
 vc.on('jsdomError', (e) => errors.push('jsdomError: ' + (e.stack || e.message)));
@@ -95,7 +96,10 @@ window.fetch = function (url, opts) {
       setTimeout(() => resolve({ json: () => Promise.resolve({ seq: snapCounter + 1, snaps: [makeSnap()] }) }), 25);
     });
   }
-  if (u.includes('/api/input')) return ok({ ok: 1 });
+  if (u.includes('/api/input')) {
+    try { inputBodies.push(JSON.parse(opts.body)); } catch { /* تست پایین خطا می‌دهد */ }
+    return ok({ ok: 1 });
+  }
   if (u.includes('/api/ping')) {
     const body = opts && opts.body ? JSON.parse(opts.body) : {};
     return ok({ t: 'pong', ts: body.ts });
@@ -126,6 +130,12 @@ window.Net.prototype.stage = function (s) {
 
 document.getElementById('nameInput').value = 'تست‌جایگزین';
 document.getElementById('playBtn').click();
+setTimeout(() => window.dispatchEvent(new window.KeyboardEvent('keydown', {
+  key: ' ', code: 'Space', bubbles: true, cancelable: true,
+})), 120);
+setTimeout(() => window.dispatchEvent(new window.KeyboardEvent('keyup', {
+  key: ' ', code: 'Space', bubbles: true, cancelable: true,
+})), 150);
 
 setTimeout(() => {
   try {
@@ -141,6 +151,8 @@ setTimeout(() => {
     if (!fetchLog.some(f => f.url.includes('/api/join'))) errors.push('join ارسال نشد');
     if (!fetchLog.some(f => f.url.includes('/api/snap'))) errors.push('snap واکشی نشد');
     if (!fetchLog.some(f => f.url.includes('/api/input'))) errors.push('input ارسال نشد');
+    if (!inputBodies.some(body => Object.prototype.hasOwnProperty.call(body, 'j'))) errors.push('ورودی Space در حالت HTTP ارسال نشد');
+    if (!inputBodies.some(body => body.j === true)) errors.push('فشردن Space در HTTP به پرش نرسید');
 
     const hp = document.getElementById('hpText').textContent;
     if (!hp) errors.push('HP خالی است');

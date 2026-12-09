@@ -11,15 +11,20 @@
 
   const PLAYER = {
     r: 16,
+    height: 30,
     speed: 240,
     hp: 100,
     respawnMs: 3000,
     spawnGap: 160,
   };
 
+  const JUMP_VELOCITY = 430;
+  const GRAVITY = 980;
+  const BULLET_HEIGHT = 15;
+
   const WEAPONS = {
     pistol: {
-      key: 'pistol', name: 'تفنگ', dmg: 26, rate: 340, speed: 760,
+      key: 'pistol', name: 'تپانچه', dmg: 26, rate: 340, speed: 760,
       mag: 14, reload: 1100, spread: 0.035, pellets: 1, color: '#ffd166',
     },
     smg: {
@@ -34,26 +39,49 @@
       key: 'sniper', name: 'تک‌تیرانداز', dmg: 75, rate: 1450, speed: 1300,
       mag: 5, reload: 2300, spread: 0.006, pellets: 1, color: '#a78bfa',
     },
+    rifle: {
+      key: 'rifle', name: 'تفنگ تهاجمی', dmg: 18, rate: 145, speed: 1040,
+      mag: 30, reload: 1650, spread: 0.055, pellets: 1, color: '#38bdf8',
+    },
+    revolver: {
+      key: 'revolver', name: 'هفت‌تیر', dmg: 48, rate: 520, speed: 930,
+      mag: 6, reload: 1450, spread: 0.024, pellets: 1, color: '#fbbf24',
+    },
+    crossbow: {
+      key: 'crossbow', name: 'کمان پولادی', dmg: 58, rate: 850, speed: 1500,
+      mag: 4, reload: 1850, spread: 0.012, pellets: 1, color: '#e2e8f0',
+    },
   };
 
-  const POWERUP_TYPES = ['health', 'speed', 'smg', 'shotgun', 'sniper'];
+  const POWERUP_TYPES = ['health', 'speed', 'smg', 'shotgun', 'sniper', 'rifle', 'revolver', 'crossbow'];
 
+  // ارتفاع هر سکو/مانع در واحدهای سه‌بعدی؛ سکوهای مشخص‌شده، جای فرود و جعبه‌های پارکورند.
   const OBSTACLES = [
-    { x: 910, y: 610, w: 180, h: 180 },
-    { x: 840, y: 240, w: 320, h: 34 },
-    { x: 840, y: 1126, w: 320, h: 34 },
-    { x: 460, y: 520, w: 34, h: 360 },
-    { x: 1506, y: 520, w: 34, h: 360 },
-    { x: 220, y: 220, w: 200, h: 44 },
-    { x: 1580, y: 220, w: 200, h: 44 },
-    { x: 220, y: 1136, w: 200, h: 44 },
-    { x: 1580, y: 1136, w: 200, h: 44 },
-    { x: 660, y: 180, w: 44, h: 180 },
-    { x: 1296, y: 180, w: 44, h: 180 },
-    { x: 660, y: 1040, w: 44, h: 180 },
-    { x: 1296, y: 1040, w: 44, h: 180 },
-    { x: 180, y: 620, w: 160, h: 44 },
-    { x: 1660, y: 620, w: 160, h: 44 },
+    { x: 910, y: 610, w: 180, h: 180, height: 44, parkour: true },
+    { x: 840, y: 240, w: 320, h: 34, height: 24 },
+    { x: 840, y: 1126, w: 320, h: 34, height: 24 },
+    { x: 460, y: 520, w: 34, h: 360, height: 38 },
+    { x: 1506, y: 520, w: 34, h: 360, height: 38 },
+    { x: 220, y: 220, w: 200, h: 44, height: 28 },
+    { x: 1580, y: 220, w: 200, h: 44, height: 28 },
+    { x: 220, y: 1136, w: 200, h: 44, height: 28 },
+    { x: 1580, y: 1136, w: 200, h: 44, height: 28 },
+    { x: 660, y: 180, w: 44, h: 180, height: 46, parkour: true },
+    { x: 1296, y: 180, w: 44, h: 180, height: 46, parkour: true },
+    { x: 660, y: 1040, w: 44, h: 180, height: 46, parkour: true },
+    { x: 1296, y: 1040, w: 44, h: 180, height: 46, parkour: true },
+    { x: 180, y: 620, w: 160, h: 44, height: 30 },
+    { x: 1660, y: 620, w: 160, h: 44, height: 30 },
+    { x: 540, y: 385, w: 96, h: 54, height: 34, parkour: true },
+    { x: 1364, y: 385, w: 96, h: 54, height: 34, parkour: true },
+    { x: 540, y: 965, w: 96, h: 54, height: 34, parkour: true },
+    { x: 1364, y: 965, w: 96, h: 54, height: 34, parkour: true },
+    { x: 760, y: 430, w: 80, h: 42, height: 48, parkour: true },
+    { x: 1160, y: 930, w: 80, h: 42, height: 48, parkour: true },
+    { x: 760, y: 815, w: 80, h: 42, height: 48, parkour: true },
+    { x: 1160, y: 543, w: 80, h: 42, height: 48, parkour: true },
+    { x: 830, y: 510, w: 42, h: 80, height: 58, parkour: true },
+    { x: 1128, y: 800, w: 42, h: 90, height: 58, parkour: true },
   ];
 
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
@@ -105,24 +133,66 @@
      tvx/tvy سرعت هدف است؛ vx/vy سرعت فعلی (برای لیز خوردن ناشی از برخورد/ضربه). */
   const MOVE_ACCEL = 9; // چند بار در ثانیه به سرعت هدف نزدیک می‌شویم
 
-  function moveWithVel(x, y, vx, vy, tvx, tvy, dt, r, obstacles, world, accel) {
+  function moveWithVel(x, y, vx, vy, tvx, tvy, dt, r, obstacles, world, accel, elevation) {
     const k = Math.min(1, (accel || MOVE_ACCEL) * dt);
+    const z = Number.isFinite(elevation) ? elevation : 0;
+    const blocksAtHeight = (o) => z < (Number.isFinite(o.height) ? o.height : 22) - 0.001;
     vx += (tvx - vx) * k;
     vy += (tvy - vy) * k;
 
     let nx = clamp(x + vx * dt, r, world.w - r);
     let hitX = false;
     for (let i = 0; i < obstacles.length; i++) {
-      if (circleHitsRect(nx, y, r, obstacles[i])) { nx = x; hitX = true; break; }
+      const o = obstacles[i];
+      if (blocksAtHeight(o) && circleHitsRect(nx, y, r, o)) { nx = x; hitX = true; break; }
     }
     let ny = clamp(y + vy * dt, r, world.h - r);
     let hitY = false;
     for (let i = 0; i < obstacles.length; i++) {
-      if (circleHitsRect(nx, ny, r, obstacles[i])) { ny = y; hitY = true; break; }
+      const o = obstacles[i];
+      if (blocksAtHeight(o) && circleHitsRect(nx, ny, r, o)) { ny = y; hitY = true; break; }
     }
     if (hitX) vx = 0;
     if (hitY) vy = 0;
     return { x: nx, y: ny, vx, vy };
+  }
+
+  /* ارتفاع سکویی که زیر بازیکن است؛ برای فرود روی جعبه‌ها و سقوط از لبه */
+  function surfaceHeightAt(x, y, obstacles, radius) {
+    const r = radius == null ? PLAYER.r * 0.8 : Math.max(0, radius);
+    let height = 0;
+    for (let i = 0; i < obstacles.length; i++) {
+      const o = obstacles[i];
+      const top = Number.isFinite(o.height) ? o.height : 22;
+      if (top > height && rectClearance(x, y, o) <= r) height = top;
+    }
+    return height;
+  }
+
+  /* فیزیک عمودی مشترک سرور/کلاینت — پرش فقط با فشردن تازهٔ Space */
+  function stepVertical(z, vz, grounded, jumpPressed, support, dt) {
+    let nextZ = Math.max(0, Number.isFinite(z) ? z : 0);
+    let nextVz = Number.isFinite(vz) ? vz : 0;
+    let onGround = !!grounded;
+    const floor = Math.max(0, Number.isFinite(support) ? support : 0);
+    const frame = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.1);
+
+    if (onGround && jumpPressed) {
+      nextVz = JUMP_VELOCITY;
+      onGround = false;
+    }
+    if (onGround) {
+      if (floor >= nextZ - 0.05) return { z: floor, vz: 0, grounded: true };
+      onGround = false;
+      nextVz = 0;
+    }
+
+    nextZ = Math.max(0, nextZ + nextVz * frame - 0.5 * GRAVITY * frame * frame);
+    nextVz -= GRAVITY * frame;
+    if (nextVz < 0 && nextZ <= floor + 0.5) {
+      return { z: floor, vz: 0, grounded: true };
+    }
+    return { z: nextZ, vz: nextVz, grounded: false };
   }
 
   function distToSeg(px, py, x1, y1, x2, y2) {
@@ -171,7 +241,9 @@
 
   return {
     WORLD, TICK_MS, PLAYER, WEAPONS, POWERUP_TYPES, OBSTACLES, MOVE_ACCEL,
+    JUMP_VELOCITY, GRAVITY, BULLET_HEIGHT,
     clamp, sanitizeName, circleHitsRect, pointHitsRect, rectClearance,
-    moveWithCollision, moveWithVel, distToSeg, segHitsCircle, findSpawn, r1,
+    moveWithCollision, moveWithVel, surfaceHeightAt, stepVertical,
+    distToSeg, segHitsCircle, findSpawn, r1,
   };
 });

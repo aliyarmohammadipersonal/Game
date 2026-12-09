@@ -179,8 +179,10 @@ class Net {
   /* ---------- ارسال ---------- */
 
   sendInput(inp) {
-    const msg = { u: inp.u, d: inp.d, l: inp.l, r: inp.r, a: inp.a, f: inp.f, rl: inp.rl };
+    const msg = { u: inp.u, d: inp.d, l: inp.l, r: inp.r, a: inp.a, f: inp.f, rl: inp.rl, j: inp.j };
     if (this.mode === 'http') {
+      // پرش یک‌فریمی در HTTP long-polling بین دو flush گم نشود.
+      if (this._latestInput && this._latestInput.j) msg.j = true;
       this._latestInput = msg; // با تایمر ۳۴ میلی‌ثانیه‌ای ارسال می‌شود
       return;
     }

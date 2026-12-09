@@ -81,6 +81,25 @@ console.log('— تست گلوله به دیوار —');
   assert(bulletsGone, 'گلوله‌ها بعد از برخورد حذف شدند');
 }
 
+console.log('— تست تیراندازی از ارتفاع پارکور —');
+{
+  const high = new Game();
+  high.bullets.set('above', {
+    id: 'above', x: 900, y: 700, z: 60, vx: 760, vy: 0,
+    o: 'shooter', w: 'rifle', dmg: S.WEAPONS.rifle.dmg, life: 0,
+  });
+  high.stepBullets(0.12, Date.now());
+  assert(high.bullets.has('above'), 'گلولهٔ بالای جعبه از روی مانع رد می‌شود');
+
+  const low = new Game();
+  low.bullets.set('ground', {
+    id: 'ground', x: 900, y: 700, z: S.BULLET_HEIGHT, vx: 760, vy: 0,
+    o: 'shooter', w: 'pistol', dmg: S.WEAPONS.pistol.dmg, life: 0,
+  });
+  low.stepBullets(0.12, Date.now());
+  assert(!low.bullets.has('ground'), 'گلولهٔ زمینی همچنان به جعبه برخورد می‌کند');
+}
+
 console.log('— تست آیتم‌ها —');
 {
   const g = new Game();
@@ -93,6 +112,68 @@ console.log('— تست آیتم‌ها —');
     if (snap.powerups.length > 0) { spawned = true; break; }
   }
   assert(spawned, 'آیتم روی زمین تولید شد');
+}
+
+console.log('— تست لوت قابل‌برداشت روی سکو —');
+{
+  const g = new Game();
+  const now = Date.now();
+  g.lastPowerup = now - 7000;
+  const random = Math.random;
+  Math.random = () => 0; // مسیر قطعی: انتخاب اولین سکوی پارکور
+  g.stepPowerups(now);
+  Math.random = random;
+  const pu = [...g.powerups.values()][0];
+  assert(pu && pu.z > 0, 'جعبهٔ اسلحه روی ارتفاع سکوی پارکور تولید می‌شود');
+}
+
+console.log('— تست جعبهٔ سلاح روی سکوی پارکور —');
+{
+  const g = new Game();
+  const a = g.addPlayer(fakeWs, 'سلاح');
+  const platform = S.OBSTACLES.find(o => o.parkour && o.w >= 44 && o.h >= 44);
+  a.x = platform.x + platform.w / 2;
+  a.y = platform.y + platform.h / 2;
+  a.z = platform.height; a.grounded = true;
+  const now = Date.now();
+  g.lastPowerup = now + 5000;
+  g.powerups.set('test-rifle', { id: 'test-rifle', type: 'rifle', x: a.x, y: a.y, z: a.z });
+  g.stepPowerups(now);
+  assert(a.weapon === 'rifle' && a.ammo === S.WEAPONS.rifle.mag, 'جعبه روی سکو تفنگ تهاجمی می‌دهد');
+}
+
+console.log('— تست پرش، فرود روی سکو و عبور از مانع —');
+{
+  assert(S.OBSTACLES.length >= 24, 'موانع/سکوهای پارکور به نقشه اضافه شدند');
+  assert(Object.keys(S.WEAPONS).length >= 7, 'هفت سلاح برای لوت وجود دارد');
+  const g = new Game();
+  const a = g.addPlayer(fakeWs, 'پارکور');
+  a.x = 800; a.y = 700; a.vx = 0; a.vy = 0;
+  const t0 = Date.now();
+  g.lastTick = t0;
+  let sawAir = false, landedOnBox = false, crossedBox = false;
+  for (let i = 1; i <= 45; i++) {
+    // Space را نگه می‌داریم: باید یک پرش کند، نه پرش خودکارِ تکراری.
+    g.setInput(a.id, { r: 1, j: true, a: 0 }, t0 + i * 33);
+    g.tick(t0 + i * 33);
+    if (a.z > 1) sawAir = true;
+    if (a.grounded && a.z >= 40 && a.x > 910 && a.x < 1090) landedOnBox = true;
+    if (a.x > 1106) crossedBox = true;
+  }
+  assert(sawAir, 'Space بازیکن را از زمین بلند کرد');
+  assert(landedOnBox, 'بازیکن روی جعبهٔ مرکزی فرود آمد');
+  assert(crossedBox, 'بازیکن از روی جعبهٔ مرکزی عبور کرد');
+
+  const held = new Game();
+  const b = held.addPlayer(fakeWs, 'پرش یک‌باره');
+  b.x = 320; b.y = 500; b.vx = 0; b.vy = 0;
+  const t1 = Date.now();
+  held.lastTick = t1;
+  for (let i = 1; i <= 36; i++) {
+    held.setInput(b.id, { j: true }, t1 + i * 33);
+    held.tick(t1 + i * 33);
+  }
+  assert(b.grounded && b.z === 0, 'نگه‌داشتن Space باعث پرش تکراری نشد');
 }
 
 console.log('— تست حرکت و برخورد با مانع —');

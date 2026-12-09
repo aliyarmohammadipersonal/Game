@@ -19,8 +19,12 @@ const CAM_OFFSET = new THREE.Vector3(0, 300, 300);
 const PU_COLORS = {
   health: 0xef476f, speed: 0x4ade80, smg: 0x06d6a0,
   shotgun: 0xf97316, sniper: 0xa78bfa,
+  rifle: 0x38bdf8, revolver: 0xfbbf24, crossbow: 0xe2e8f0,
 };
-const PU_GLYPH = { health: '+', speed: '⚡', smg: 'M', shotgun: 'S', sniper: 'A' };
+const PU_GLYPH = {
+  health: '+', speed: '⚡', smg: 'M', shotgun: 'S', sniper: 'A',
+  rifle: 'R', revolver: 'H', crossbow: 'C',
+};
 
 const WEAPON_COLORS = {};
 /* رنگ سلاح‌ها — دیر پر می‌شود تا باندل بدون وابستگی به ترتیب لود shared.js اجرا شود */
@@ -192,6 +196,7 @@ class Renderer3D {
     this.h = window.innerHeight;
     this.bulletsLive = new Map();
     this.entities = new Map();
+    this.powerupMeshes = new Map();
     this.particles = [];
     this.texts = [];
     this.tracers = [];
@@ -302,38 +307,42 @@ class Renderer3D {
     borderGeo.setAttribute('position', new THREE.Float32BufferAttribute(bpts, 3));
     this.scene.add(new THREE.LineSegments(borderGeo, new THREE.LineBasicMaterial({ color: 0xef476f })));
 
-    // موانع — دقیقاً از داده مشترک سرور
+    // موانع و سکوهای پارکور — ارتفاعشان با فیزیک سرور یکی است.
     const brick = this._tex('/assets/brick.jpg');
     for (const o of S.OBSTACLES) {
+      const height = Number.isFinite(o.height) ? o.height : WALL_H;
       const mat = new THREE.MeshStandardMaterial({
         map: brick,
-        color: 0x2a4270,
+        color: o.parkour ? 0x365a86 : 0x2a4270,
         roughness: 0.9,
       });
-      const box = new THREE.Mesh(new THREE.BoxGeometry(o.w, WALL_H, o.h), mat);
-      box.position.set(o.x + o.w / 2, WALL_H / 2, o.y + o.h / 2);
+      const box = new THREE.Mesh(new THREE.BoxGeometry(o.w, height, o.h), mat);
+      box.position.set(o.x + o.w / 2, height / 2, o.y + o.h / 2);
       this.scene.add(box);
 
       const edges = new THREE.LineSegments(
         new THREE.EdgesGeometry(box.geometry),
-        new THREE.LineBasicMaterial({ color: 0x3b82f6 }),
+        new THREE.LineBasicMaterial({ color: o.parkour ? 0x38bdf8 : 0x3b82f6 }),
       );
       edges.position.copy(box.position);
       this.scene.add(edges);
     }
 
-    // جعبه‌های تزئینی روی موانع (تکسچر crate از ریپوی three.js)
+    // جعبه‌های روی سکوها اکنون واقعاً قابل‌دسترسی‌اند؛ جای جعبه با ارتفاع همان سکو تنظیم می‌شود.
     const crateMat = new THREE.MeshStandardMaterial({ map: this._tex('/assets/crate.gif'), roughness: 0.85 });
     const crates = [
-      [965, 700], [1045, 655],       // مرکز
+      [965, 700], [1045, 655],       // سکوی مرکزی
       [885, 257], [1115, 257],       // نوار بالا
       [885, 1143], [1115, 1143],     // نوار پایین
       [478, 560], [1522, 880],       // ستون‌ها
+      [588, 412], [1412, 412], [588, 992], [1412, 992],
+      [800, 451], [1200, 951], [800, 836], [1200, 564],
     ];
     for (const [cx, cz] of crates) {
       const s = 15;
       const c = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), crateMat);
-      c.position.set(cx, WALL_H + s / 2, cz);
+      const top = S.surfaceHeightAt(cx, cz, S.OBSTACLES, 1) || WALL_H;
+      c.position.set(cx, top + s / 2, cz);
       c.rotation.y = ((cx + cz) % 7) * 0.15;
       this.scene.add(c);
     }
@@ -402,7 +411,7 @@ class Renderer3D {
     if (e) return e;
 
     const group = new THREE.Group();
-    group.position.set(p.x, 0, p.y);
+    group.position.set(p.x, Number.isFinite(p.z) ? p.z : 0, p.y);
 
     const colorNum = hexNum(p.c || '#22d3ee');
 
@@ -456,7 +465,7 @@ class Renderer3D {
     this.scene.add(group);
 
     e = {
-      group, ring, label, hpBg, hpFill, gun, hpLast: -1, wLast: null,
+      group, ring, blob, label, hpBg, hpFill, gun, tip, hpLast: -1, wLast: null,
       pid: p.id,
       ghostType: (window.__ghostSkins && window.__ghostSkins[p.id]) || null,
       colorNum,
@@ -499,11 +508,12 @@ class Renderer3D {
     for (const b of snap.bullets) {
       seen.add(b.id);
       if (!this.bulletsLive.has(b.id)) {
-        this.bulletsLive.set(b.id, { x: b.x, y: b.y, vx: b.vx, vy: b.vy, w: b.w, o: b.o });
+        this.bulletsLive.set(b.id, { x: b.x, y: b.y, z: Number.isFinite(b.z) ? b.z : BULLET_Y, vx: b.vx, vy: b.vy, w: b.w, o: b.o });
         this._spawnBulletMesh(b);
       } else {
         const live = this.bulletsLive.get(b.id);
         live.vx = b.vx; live.vy = b.vy;
+        live.z = Number.isFinite(b.z) ? b.z : BULLET_Y;
       }
     }
     for (const id of [...this.bulletsLive.keys()]) {
@@ -518,7 +528,7 @@ class Renderer3D {
     const color = WEAPON_COLORS[b.w] || WEAPON_COLORS.pistol;
     const mat = new THREE.MeshBasicMaterial({ color });
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.2, 16), mat);
-    mesh.position.set(b.x, BULLET_Y, b.y);
+    mesh.position.set(b.x, Number.isFinite(b.z) ? b.z : BULLET_Y, b.y);
     this.scene.add(mesh);
     this.bulletMeshes.set(b.id, mesh);
   }
@@ -571,14 +581,14 @@ class Renderer3D {
     this.texts.push({ sprite: sp, life: 0.85, max: 0.85 });
   }
 
-  muzzle(x, y, ang, color) {
+  muzzle(x, y, ang, color, z) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({
       map: this._flashTex(),
       color: new THREE.Color(color || '#ffe9a8'),
       transparent: true,
       depthWrite: false,
     }));
-    sp.position.set(x + Math.cos(ang) * 20, BULLET_Y, y + Math.sin(ang) * 20);
+    sp.position.set(x + Math.cos(ang) * 20, Number.isFinite(z) ? z : BULLET_Y, y + Math.sin(ang) * 20);
     sp.scale.set(14, 14, 1);
     this.scene.add(sp);
     this.flashes.push({ sprite: sp, life: 0.07, max: 0.07 });
@@ -605,7 +615,7 @@ class Renderer3D {
       new THREE.BoxGeometry(1.8, 1.8, 22),
       new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 }),
     );
-    mesh.position.set(t.x, BULLET_Y, t.y);
+    mesh.position.set(t.x, Number.isFinite(t.z) ? t.z : BULLET_Y, t.y);
     const a = Math.atan2(t.vy, t.vx);
     mesh.rotation.y = Math.PI / 2 - a;
     this.scene.add(mesh);
@@ -654,7 +664,10 @@ class Renderer3D {
     this.camera.position.set(this.camPos.x + sx, this.camPos.y + sy, this.camPos.z + sz);
     this.camera.lookAt(tx, 12, ty);
 
-    if (snap) this._syncPlayers(snap, now, dt, myId, pred);
+    if (snap) {
+      this._syncPlayers(snap, now, dt, myId, pred);
+      this._syncPowerups(snap, now);
+    }
 
     this._stepBullets(dt);
     this._stepEffects(dt);
@@ -669,6 +682,59 @@ class Renderer3D {
     this.renderer.render(this.scene, this.camera);
   }
 
+  _syncPowerups(snap, now) {
+    const seen = new Set();
+    for (const pu of snap.powerups || []) {
+      seen.add(pu.id);
+      let item = this.powerupMeshes.get(pu.id);
+      if (!item) {
+        const color = PU_COLORS[pu.ty] || 0xffffff;
+        const group = new THREE.Group();
+        const boxGeo = new THREE.BoxGeometry(16, 16, 16);
+        const boxMat = new THREE.MeshStandardMaterial({
+          color: 0x0d1730, emissive: color, emissiveIntensity: 0.28,
+          roughness: 0.4, metalness: 0.25,
+        });
+        const box = new THREE.Mesh(boxGeo, boxMat);
+        box.position.y = 10;
+        const edgeGeo = new THREE.EdgesGeometry(boxGeo);
+        const edgeMat = new THREE.LineBasicMaterial({ color });
+        const edge = new THREE.LineSegments(edgeGeo, edgeMat);
+        edge.position.copy(box.position);
+        const ringGeo = new THREE.TorusGeometry(17, 1.5, 8, 28);
+        const ringMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.7 });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = 1.5;
+        const label = makeTextSprite(PU_GLYPH[pu.ty] || '?', '#ffffff', 44, 16, 5);
+        label.position.y = 23;
+        group.add(box, edge, ring, label);
+        this.scene.add(group);
+        item = {
+          group, box, ring, label,
+          geometries: [boxGeo, edgeGeo, ringGeo],
+          materials: [boxMat, edgeMat, ringMat, label.material],
+        };
+        this.powerupMeshes.set(pu.id, item);
+      }
+      const z = Number.isFinite(pu.z) ? pu.z : 0;
+      const bob = Math.sin(now / 300 + pu.x) * 3;
+      item.group.position.set(pu.x, z + bob, pu.y);
+      item.box.rotation.y = now / 900 + pu.y;
+      item.ring.material.opacity = 0.5 + (Math.sin(now / 220 + pu.y) + 1) * 0.12;
+    }
+    for (const [id, item] of this.powerupMeshes) {
+      if (seen.has(id)) continue;
+      this.scene.remove(item.group);
+      for (const geo of item.geometries) geo.dispose();
+      for (const mat of item.materials) {
+        if (mat.map) mat.map.dispose();
+        mat.dispose();
+      }
+      this.powerupMeshes.delete(id);
+    }
+  }
+
   _syncPlayers(snap, now, dt, myId, pred) {
     const sample = window.__net ? window.__net.sample(now - 100) : null;
     const alive = new Set();
@@ -677,19 +743,30 @@ class Renderer3D {
       alive.add(p.id);
       const e = this._ensureEntity(p);
 
-      let x, y;
+      let x, y, z;
       if (p.id === myId) {
-        x = pred.x; y = pred.y;
+        x = pred.x; y = pred.y; z = Number.isFinite(pred.z) ? pred.z : (p.z || 0);
       } else if (sample) {
         const pa = sample.a.players.find(q => q.id === p.id);
         const pc = sample.c.players.find(q => q.id === p.id);
         if (pa && pc) {
           x = pa.x + (pc.x - pa.x) * sample.k;
           y = pa.y + (pc.y - pa.y) * sample.k;
-        } else { x = p.x; y = p.y; }
-      } else { x = p.x; y = p.y; }
+          const za = Number.isFinite(pa.z) ? pa.z : (p.z || 0);
+          const zc = Number.isFinite(pc.z) ? pc.z : (p.z || 0);
+          z = za + (zc - za) * sample.k;
+        } else { x = p.x; y = p.y; z = p.z || 0; }
+      } else { x = p.x; y = p.y; z = p.z || 0; }
 
-      e.group.position.set(x, 0, y);
+      e.group.position.set(x, z, y);
+      // سایه روی سطح زیرین می‌ماند (زمین یا بالای سکو) و با ارتفاع پرش کوچک‌تر می‌شود.
+      const shadowBase = S.surfaceHeightAt(x, y, S.OBSTACLES, S.PLAYER.r * 0.8);
+      const aboveSurface = Math.max(0, z - shadowBase);
+      e.ring.position.y = 0.5 + shadowBase - z;
+      e.blob.position.y = 0.4 + shadowBase - z;
+      const shadowScale = Math.max(0.42, 1 - aboveSurface / 220);
+      e.blob.scale.set(shadowScale, shadowScale, shadowScale);
+      e.blob.material.opacity = 0.55 * Math.max(0.18, 1 - aboveSurface / 150);
 
       // گذار مرگ/تولد
       if (p.al === 1 && !e.wasAlive) {
@@ -737,6 +814,13 @@ class Renderer3D {
       if (p.w !== e.wLast) {
         if (e.wLast !== null) e.pulse = now;
         e.wLast = p.w;
+        const weapon = S.WEAPONS[p.w] || S.WEAPONS.pistol;
+        const lengths = { pistol: 0.75, smg: 1.05, shotgun: 1.45, sniper: 1.85, rifle: 1.35, revolver: 0.82, crossbow: 1.5 };
+        const length = lengths[p.w] || 1;
+        e.gun.scale.set(1, 1, length);
+        e.tip.position.z = 10 + 8.5 * length;
+        e.gun.material.color.setHex(hexNum(weapon.color));
+        e.tip.material.emissive.setHex(hexNum(weapon.color));
       }
 
       // سرعت (برای انیمیشن)
@@ -815,10 +899,11 @@ class Renderer3D {
       const amp = Math.min(1, e.speed / 240) * 0.85;
       e.walkPhase += dt * (4 + e.speed / 30);
       const s = Math.sin(e.walkPhase) * amp;
-      L.legL.rotation.x = s;
-      L.legR.rotation.x = -s;
-      L.armL.rotation.x = -s * 0.8;
-      L.armR.rotation.x = s * 0.8;
+      const jump = Math.min(1, Math.max(0, (p.z || 0) / 48));
+      L.legL.rotation.x = s * (1 - jump) - 0.45 * jump;
+      L.legR.rotation.x = -s * (1 - jump) - 0.45 * jump;
+      L.armL.rotation.x = -s * 0.8 * (1 - jump) - 0.35 * jump;
+      L.armR.rotation.x = s * 0.8 * (1 - jump) - 0.35 * jump;
     }
     void p;
   }
@@ -831,7 +916,10 @@ class Renderer3D {
       if (b.x < 0 || b.y < 0 || b.x > S.WORLD.w || b.y > S.WORLD.h) dead = true;
       else {
         for (const o of S.OBSTACLES) {
-          if (S.pointHitsRect(b.x, b.y, o, 3)) { dead = true; break; }
+          const top = Number.isFinite(o.height) ? o.height : WALL_H;
+          if ((Number.isFinite(b.z) ? b.z : BULLET_Y) <= top && S.pointHitsRect(b.x, b.y, o, 3)) {
+            dead = true; break;
+          }
         }
       }
       const mesh = this.bulletMeshes.get(id);
@@ -841,7 +929,7 @@ class Renderer3D {
         continue;
       }
       if (mesh) {
-        mesh.position.set(b.x, BULLET_Y, b.y);
+        mesh.position.set(b.x, Number.isFinite(b.z) ? b.z : BULLET_Y, b.y);
         mesh.rotation.y = Math.PI / 2 - Math.atan2(b.vy, b.vx);
       }
     }

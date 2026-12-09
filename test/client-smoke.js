@@ -104,6 +104,12 @@ setTimeout(() => {
 
     const myId = 'p1';
     send({ t: 'init', id: myId, world: { w: 0, h: 0 }, players: [myId], maxPlayers: 16 });
+    window.dispatchEvent(new window.KeyboardEvent('keydown', {
+      key: ' ', code: 'Space', bubbles: true, cancelable: true,
+    }));
+    setTimeout(() => window.dispatchEvent(new window.KeyboardEvent('keyup', {
+      key: ' ', code: 'Space', bubbles: true, cancelable: true,
+    })), 120);
 
     let t = Date.now();
     let killSent = false;
@@ -144,7 +150,7 @@ setTimeout(() => {
         global.__inputSeen = true;
         // ورودی‌ها باید ساختار درست داشته باشند
         const last = inputs[inputs.length - 1];
-        for (const key of ['u', 'd', 'l', 'r', 'a', 'f', 'rl']) {
+        for (const key of ['u', 'd', 'l', 'r', 'a', 'f', 'rl', 'j']) {
           if (!(key in last)) errors.push('کلید ورودی گمشده: ' + key);
         }
       }
@@ -159,6 +165,7 @@ setTimeout(() => {
       if (!lobby.classList.contains('hidden')) errors.push('لابی پنهان نشد');
       if (hud.hidden) errors.push('HUD نمایش داده نشد');
       if (!global.__inputSeen) errors.push('پیام input ارسال نشد');
+      if (!sent.some(m => m.t === 'input' && m.j === true)) errors.push('فشردن Space به ورودی پرش نرسید');
       if (!sent.some(m => m.t === 'ping')) errors.push('ping ارسال نشد');
 
       const hpText = document.getElementById('hpText').textContent;

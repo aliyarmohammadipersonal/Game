@@ -47,7 +47,7 @@ function sendDiag(reason) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         reason,
-        v: 6,
+        v: 7,
         href: location.href,
         create3d: typeof window.__createRenderer3D,
         threeReady: !!window.__threeReady,
@@ -87,8 +87,13 @@ const game = {
   dead: false,
   respawnAt: 0,
   lastSnap: null,
-  pred: { x: S.WORLD.w / 2, y: S.WORLD.h / 2 },
-  predV: { x: 0, y: 0 }, // سرعت پیش‌بینی (فیزیک نرم)
+  pred: { x: S.WORLD.w / 2, y: S.WORLD.h / 2, z: 0 },
+  predV: { x: 0, y: 0, z: 0 }, // سرعت پیش‌بینی (افقی و عمودی)
+  predGrounded: true,
+  predJumping: false,
+  predJumpAt: 0,
+  jumpWasDown: false,
+  jumpBuffered: false,
   keys: {},
   mouse: { x: 0, y: 0, down: false },
   inputAcc: 0,
@@ -197,8 +202,15 @@ function wireNet(n) {
     game.started = true;
     game.dead = false;
     const me = net.latest ? net.latest.players.find(p => p.id === net.id) : null;
-    if (me) { game.pred.x = me.x; game.pred.y = me.y; }
+    if (me) {
+      game.pred.x = me.x; game.pred.y = me.y;
+      game.pred.z = Number.isFinite(me.z) ? me.z : 0;
+    }
     game.predV.x = 0; game.predV.y = 0;
+    game.predV.z = me && Number.isFinite(me.vz) ? me.vz : 0;
+    game.predGrounded = !me || me.gr == null || me.gr === 1;
+    game.predJumping = false; game.predJumpAt = 0;
+    game.jumpWasDown = false; game.jumpBuffered = false;
 
     // صبر کوتاه برای آماده شدن کتابخانه 3D
     if (!window.__FORCE_2D && typeof window.__createRenderer3D !== 'function' && window.__threeReady) {
@@ -317,8 +329,14 @@ function handleEvents(snap) {
           game.dead = false;
           game.pred.x = ev.x;
           game.pred.y = ev.y;
+          game.pred.z = 0;
           game.predV.x = 0;
           game.predV.y = 0;
+          game.predV.z = 0;
+          game.predGrounded = true;
+          game.predJumping = false;
+          game.jumpWasDown = false;
+          game.jumpBuffered = false;
           $('death').hidden = true;
           audio.spawn();
           toast('دوباره متولد شدی');
@@ -332,6 +350,9 @@ function handleEvents(snap) {
           smg: '🔫 مسلسل!',
           shotgun: '💥 شات‌گان!',
           sniper: '🎯 تک‌تیرانداز!',
+          rifle: '🔫 تفنگ تهاجمی!',
+          revolver: '🔫 هفت‌تیر!',
+          crossbow: '🏹 کمان پولادی!',
         };
         rend.rings.push({ x: ev.x, y: ev.y, r: 6, max: 46, life: 0.45, color: '#22d3ee' });
         if (ev.id === net.id) {
@@ -447,6 +468,10 @@ window.addEventListener('keydown', (e) => {
   const c = (e.code || '').toLowerCase(); // موقعیت فیزیکی — مستقل از چیدمان
   game.keys[k] = true;
   if (c) game.keys[c] = true;
+  if (c === 'space') {
+    e.preventDefault(); // از اسکرول صفحه جلوگیری کن
+    if (!e.repeat) game.jumpBuffered = true;
+  }
   if (k === 'tab' || c === 'tab') {
     e.preventDefault();
     $('scoreboard').hidden = false;
@@ -467,6 +492,8 @@ window.addEventListener('keyup', (e) => {
 window.addEventListener('blur', () => {
   game.keys = {};
   game.mouse.down = false;
+  game.jumpBuffered = false;
+  game.jumpWasDown = false;
 });
 
 canvas.addEventListener('mousemove', (e) => {
@@ -509,6 +536,22 @@ function predict(dt) {
   let dx = (held('d', 'arrowright', 'keyd') ? 1 : 0) - (held('a', 'arrowleft', 'keya') ? 1 : 0);
   let dy = (held('s', 'arrowdown', 'keys') ? 1 : 0) - (held('w', 'arrowup', 'keyw') ? 1 : 0);
 
+  // ارتفاع سرور را وقتی پرش پیش‌بینی‌شده‌ای نداریم، به‌روز نگه‌دار.
+  if (me && !game.predJumping) {
+    game.pred.z = Number.isFinite(me.z) ? me.z : 0;
+    game.predV.z = Number.isFinite(me.vz) ? me.vz : 0;
+    game.predGrounded = me.gr == null || me.gr === 1;
+  }
+  const jumpDown = held('space');
+  const jumpPressed = (jumpDown && !game.jumpWasDown) || game.jumpBuffered;
+  game.jumpWasDown = jumpDown;
+  const jumpStart = jumpPressed && game.predGrounded && !game.predJumping;
+  if (jumpStart) {
+    game.predJumping = true;
+    game.predJumpAt = performance.now();
+    audio.jump();
+  }
+
   // هدف سرعت (فیزیک نرم — شتاب‌دهی/کاهش تدریجی، هماهنگ با سرور)
   let tvx = 0, tvy = 0;
   if (dx || dy) {
@@ -517,14 +560,37 @@ function predict(dt) {
     tvx = (dx / len) * speed;
     tvy = (dy / len) * speed;
   }
+
+  const z0 = game.pred.z;
+  const vz0 = game.predV.z;
+  const grounded0 = game.predGrounded;
+  const jumpVelocity = grounded0 && jumpStart ? S.JUMP_VELOCITY : vz0;
+  const airborneForMove = !grounded0 || jumpStart;
+  const moveHeight = airborneForMove
+    ? Math.max(z0, z0 + jumpVelocity * dt - 0.5 * S.GRAVITY * dt * dt)
+    : z0;
   const mv = S.moveWithVel(
     game.pred.x, game.pred.y, game.predV.x, game.predV.y,
-    tvx, tvy, dt, S.PLAYER.r, S.OBSTACLES, S.WORLD,
+    tvx, tvy, dt, S.PLAYER.r, S.OBSTACLES, S.WORLD, S.MOVE_ACCEL, moveHeight,
   );
   game.pred.x = mv.x;
   game.pred.y = mv.y;
   game.predV.x = mv.vx;
   game.predV.y = mv.vy;
+
+  const support = S.surfaceHeightAt(game.pred.x, game.pred.y, S.OBSTACLES, S.PLAYER.r * 0.8);
+  const vertical = S.stepVertical(z0, vz0, grounded0, jumpStart, support, dt);
+  game.pred.z = vertical.z;
+  game.predV.z = vertical.vz;
+  game.predGrounded = vertical.grounded;
+
+  // پایان پیش‌بینی وقتی سرور فرود واقعی را هم تأیید کرد.
+  if (game.predJumping && game.predGrounded && me && me.gr === 1 &&
+      performance.now() - game.predJumpAt > 140 && Math.abs((me.z || 0) - game.pred.z) < 14) {
+    game.predJumping = false;
+    game.pred.z = Number.isFinite(me.z) ? me.z : game.pred.z;
+    game.predV.z = Number.isFinite(me.vz) ? me.vz : 0;
+  }
 
   // اصلاح نرم به سمت موقعیت سرور
   if (me) {
@@ -536,6 +602,11 @@ function predict(dt) {
       game.pred.y = me.y;
       game.predV.x = 0;
       game.predV.y = 0;
+      if (!game.predJumping) {
+        game.pred.z = Number.isFinite(me.z) ? me.z : 0;
+        game.predV.z = Number.isFinite(me.vz) ? me.vz : 0;
+        game.predGrounded = me.gr == null || me.gr === 1;
+      }
     } else if (err > 20) {
       const k = Math.min(1, dt * 5);
       game.pred.x += ex * k;
@@ -554,11 +625,13 @@ function sendInput() {
     a: aimAngle(),
     f: game.mouse.down,
     rl: held('r', 'keyr'),
+    j: held('space') || game.jumpBuffered,
   });
+  game.jumpBuffered = false;
 }
 
 /* نسخه صفحه — تا مطمئن شویم فایل جدید لود شده (در باکس تاریخچه دیده می‌شود) */
-logConn('نسخه ۶ — پشتیبانی کیبورد فارسی ✓');
+logConn('نسخه ۷ — پرش، پارکور و ۷ سلاح ✓');
 window.__logConn3d = logConn;
 
 /* گزارش وضعیت ماژول 3D پس از لود کامل صفحه */
@@ -603,7 +676,7 @@ function loop(ts) {
       const a = aimAngle();
       const mx = game.pred.x + Math.cos(a) * (S.PLAYER.r + 8);
       const my = game.pred.y + Math.sin(a) * (S.PLAYER.r + 8);
-      rend.muzzle(mx, my, a, '#fff');
+      rend.muzzle(mx, my, a, '#fff', game.pred.z + S.BULLET_HEIGHT);
       const spread = weapon.spread;
       for (let i = 0; i < weapon.pellets; i++) {
         let ang = a + (Math.random() - 0.5) * 2 * spread;
@@ -611,7 +684,7 @@ function loop(ts) {
           ang = a + (i / (weapon.pellets - 1) - 0.5) * 2 * spread;
         }
         rend.addTracer({
-          x: mx, y: my,
+          x: mx, y: my, z: game.pred.z + S.BULLET_HEIGHT,
           vx: Math.cos(ang) * weapon.speed,
           vy: Math.sin(ang) * weapon.speed,
           w: me.w, o: net.id,

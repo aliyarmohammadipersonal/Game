@@ -75,9 +75,15 @@ class GameAudio {
     } else if (weapon === 'shotgun') {
       this.tone(240, 70, 0.16, 'sawtooth', 0.3 * vol);
       this.noise(0.2, 0.4 * vol, 1600);
-    } else if (weapon === 'sniper') {
-      this.tone(1400, 200, 0.14, 'sawtooth', 0.3 * vol);
+    } else if (weapon === 'sniper' || weapon === 'revolver') {
+      this.tone(weapon === 'sniper' ? 1400 : 720, 200, 0.14, 'sawtooth', 0.3 * vol);
       this.noise(0.16, 0.3 * vol, 2600);
+    } else if (weapon === 'rifle') {
+      this.tone(760, 250, 0.075, 'square', 0.2 * vol);
+      this.noise(0.07, 0.18 * vol, 3000);
+    } else if (weapon === 'crossbow') {
+      this.tone(980, 320, 0.11, 'triangle', 0.22 * vol);
+      this.noise(0.08, 0.12 * vol, 4200);
     } else {
       this.tone(520, 160, 0.09, 'square', 0.22 * vol);
       this.noise(0.08, 0.2 * vol, 2400);
@@ -112,6 +118,11 @@ class GameAudio {
   reload() {
     this.noise(0.05, 0.2, 1800);
     this.tone(300, 200, 0.05, 'square', 0.12);
+  }
+
+  jump() {
+    this.tone(260, 620, 0.12, 'sine', 0.18);
+    this.noise(0.06, 0.1, 1800);
   }
 
   spawn() {

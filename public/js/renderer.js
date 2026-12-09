@@ -69,7 +69,7 @@ class Renderer {
   }
 
   addTracer(b) {
-    this.tracers.push({ x: b.x, y: b.y, vx: b.vx, vy: b.vy, life: 0.14, max: 0.14, w: b.w, o: b.o });
+    this.tracers.push({ x: b.x, y: b.y, z: b.z || S.BULLET_HEIGHT, vx: b.vx, vy: b.vy, life: 0.14, max: 0.14, w: b.w, o: b.o });
   }
 
   addShake(amount) {
@@ -82,10 +82,11 @@ class Renderer {
     for (const b of snap.bullets) {
       seen.add(b.id);
       if (!this.bulletsLive.has(b.id)) {
-        this.bulletsLive.set(b.id, { x: b.x, y: b.y, vx: b.vx, vy: b.vy, w: b.w, o: b.o });
+        this.bulletsLive.set(b.id, { x: b.x, y: b.y, z: Number.isFinite(b.z) ? b.z : S.BULLET_HEIGHT, vx: b.vx, vy: b.vy, w: b.w, o: b.o });
       } else {
         const live = this.bulletsLive.get(b.id);
         live.vx = b.vx; live.vy = b.vy;
+        live.z = Number.isFinite(b.z) ? b.z : S.BULLET_HEIGHT;
       }
     }
     for (const id of [...this.bulletsLive.keys()]) {
@@ -149,11 +150,12 @@ class Renderer {
       tr.life -= dt;
       if (tr.life <= 0) { this.tracers.splice(i, 1); continue; }
       const a = tr.life / tr.max;
-      const nx = tr.x + tr.vx * dt * 6, ny = tr.y + tr.vy * dt * 6;
+      const zOffset = (tr.z || S.BULLET_HEIGHT) * 0.6;
+      const nx = tr.x + tr.vx * dt * 6, ny = tr.y + tr.vy * dt * 6 - zOffset;
       ctx.strokeStyle = `rgba(255, 240, 180, ${a})`;
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.moveTo(tr.x, tr.y);
+      ctx.moveTo(tr.x, tr.y - zOffset);
       ctx.lineTo(nx, ny);
       ctx.stroke();
       tr.x = nx; tr.y = ny;
@@ -289,11 +291,11 @@ class Renderer {
       ctx.fillStyle = grad;
       this.roundRect(ctx, o.x, o.y, o.w, o.h, 8);
       ctx.fill();
-      ctx.strokeStyle = '#33507f';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = o.parkour ? '#38bdf8' : '#33507f';
+      ctx.lineWidth = o.parkour ? 2.5 : 2;
       ctx.stroke();
-      // درخشش بالا
-      ctx.fillStyle = 'rgba(120, 160, 220, 0.12)';
+      // لبهٔ فیروزه‌ای سکوهای قابل‌پرش
+      ctx.fillStyle = o.parkour ? 'rgba(56, 189, 248, 0.2)' : 'rgba(120, 160, 220, 0.12)';
       this.roundRect(ctx, o.x + 4, o.y + 4, o.w - 8, Math.min(10, o.h / 3), 5);
       ctx.fill();
     }
@@ -302,7 +304,7 @@ class Renderer {
   drawPowerups(ctx, snap, now) {
     for (const pu of snap.powerups) {
       const bob = Math.sin(now / 300 + pu.x) * 3;
-      const y = pu.y + bob;
+      const y = pu.y - (Number.isFinite(pu.z) ? pu.z * 0.6 : 0) + bob;
       const info = POWERUP_VIS[pu.ty] || { color: '#fff', label: '?' };
 
       // هاله
@@ -340,7 +342,10 @@ class Renderer {
       // حذف برخوردی با موانع/مرز (سرور هم حذف می‌کند)
       if (b.x < 0 || b.y < 0 || b.x > S.WORLD.w || b.y > S.WORLD.h) { b.dead = true; continue; }
       for (const o of S.OBSTACLES) {
-        if (S.pointHitsRect(b.x, b.y, o, 3)) { b.dead = true; break; }
+        const top = Number.isFinite(o.height) ? o.height : 22;
+        if ((Number.isFinite(b.z) ? b.z : S.BULLET_HEIGHT) <= top && S.pointHitsRect(b.x, b.y, o, 3)) {
+          b.dead = true; break;
+        }
       }
     }
     for (const [id, b] of [...this.bulletsLive]) {
@@ -350,21 +355,22 @@ class Renderer {
     for (const b of this.bulletsLive.values()) {
       const color = (S.WEAPONS[b.w] || S.WEAPONS.pistol).color;
       const len = Math.hypot(b.vx, b.vy) || 1;
+      const by = b.y - (Number.isFinite(b.z) ? b.z : S.BULLET_HEIGHT) * 0.6;
       const tx = b.x - (b.vx / len) * 14;
-      const ty = b.y - (b.vy / len) * 14;
-      const grad = ctx.createLinearGradient(b.x, b.y, tx, ty);
+      const ty = by - (b.vy / len) * 14;
+      const grad = ctx.createLinearGradient(b.x, by, tx, ty);
       grad.addColorStop(0, color);
       grad.addColorStop(1, 'transparent');
       ctx.strokeStyle = grad;
       ctx.lineWidth = 3;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(b.x, b.y);
+      ctx.moveTo(b.x, by);
       ctx.lineTo(tx, ty);
       ctx.stroke();
       ctx.fillStyle = '#fff';
       ctx.beginPath();
-      ctx.arc(b.x, b.y, 2.4, 0, Math.PI * 2);
+      ctx.arc(b.x, by, 2.4, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -390,17 +396,20 @@ class Renderer {
       }
       const ghost = !!(window.__ghosts && window.__ghosts.has(p.id));
 
-      let x, y;
+      let x, y, z;
       if (p.id === myId) {
-        x = pred.x; y = pred.y;
+        x = pred.x; y = pred.y; z = Number.isFinite(pred.z) ? pred.z : (p.z || 0);
       } else if (sample) {
         const pa = sample.a.players.find(q => q.id === p.id);
         const pc = sample.c.players.find(q => q.id === p.id);
         if (pa && pc) {
           x = pa.x + (pc.x - pa.x) * sample.k;
           y = pa.y + (pc.y - pa.y) * sample.k;
-        } else { x = p.x; y = p.y; }
-      } else { x = p.x; y = p.y; }
+          const za = Number.isFinite(pa.z) ? pa.z : (p.z || 0);
+          const zc = Number.isFinite(pc.z) ? pc.z : (p.z || 0);
+          z = za + (zc - za) * sample.k;
+        } else { x = p.x; y = p.y; z = p.z || 0; }
+      } else { x = p.x; y = p.y; z = p.z || 0; }
 
       let r = S.PLAYER.r * pop;
       if (ghost) {
@@ -409,11 +418,13 @@ class Renderer {
       }
       const isMe = p.id === myId;
 
-      // سایه
-      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      // سایه روی زمین می‌ماند؛ مدل با ارتفاع پرش از آن جدا می‌شود.
+      const jumpHeight = Math.max(0, Number.isFinite(z) ? z : 0);
+      ctx.fillStyle = `rgba(0,0,0,${0.4 * Math.max(0.2, 1 - jumpHeight / 150)})`;
       ctx.beginPath();
-      ctx.ellipse(x, y + r * 0.7, r * 0.9, r * 0.4, 0, 0, Math.PI * 2);
+      ctx.ellipse(x, y + r * 0.7, r * Math.max(0.45, 0.9 - jumpHeight / 220), r * 0.4, 0, 0, Math.PI * 2);
       ctx.fill();
+      y -= jumpHeight * 0.65;
 
       // افکت سرعت
       if (p.sp) {
@@ -431,6 +442,9 @@ class Renderer {
       ctx.beginPath();
       ctx.moveTo(x + Math.cos(p.a) * 4, y + Math.sin(p.a) * 4);
       ctx.lineTo(x + Math.cos(p.a) * (r + 10), y + Math.sin(p.a) * (r + 10));
+      ctx.stroke();
+      ctx.strokeStyle = (S.WEAPONS[p.w] || S.WEAPONS.pistol).color;
+      ctx.lineWidth = 2.2;
       ctx.stroke();
 
       // بدنه (روح‌ها رنگ استخوانی کم‌رنگ دارند)
@@ -505,6 +519,9 @@ const POWERUP_VIS = {
   smg: { color: '#06d6a0', label: 'M' },
   shotgun: { color: '#f97316', label: 'S' },
   sniper: { color: '#a78bfa', label: 'A' },
+  rifle: { color: '#38bdf8', label: 'R' },
+  revolver: { color: '#fbbf24', label: 'H' },
+  crossbow: { color: '#e2e8f0', label: 'C' },
 };
 
 function lighten(hex, amt) {

@@ -68,7 +68,7 @@ window.__createOfflineNet = function () {
       if (!this._game) return;
       this._game.setInput(this.id, {
         u: inp.u, d: inp.d, l: inp.l, r: inp.r,
-        a: inp.a, f: inp.f, rl: inp.rl,
+        a: inp.a, f: inp.f, rl: inp.rl, j: inp.j,
       }, Date.now());
     }
 

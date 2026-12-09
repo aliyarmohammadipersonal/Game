@@ -35,11 +35,12 @@ class Game {
       lastSeen: now,
       name: S.sanitizeName(name),
       x: spawn.x, y: spawn.y, a: 0,
+      z: 0, vz: 0, grounded: true,
       hp: S.PLAYER.hp, alive: true, respawnAt: 0,
       weapon: 'pistol', ammo: S.WEAPONS.pistol.mag,
       reloading: 0, nextShot: 0, speedUntil: 0,
       vx: 0, vy: 0, // سرعت فعلی (فیزیک نرم + لیز خوردن ضربه)
-      input: { u: 0, d: 0, l: 0, r: 0, a: 0, f: 0, rl: 0 },
+      input: { u: 0, d: 0, l: 0, r: 0, a: 0, f: 0, rl: 0, j: 0, jp: 0 },
       kills: 0, deaths: 0,
       color: COLORS[this.colorSeq++ % COLORS.length],
       msgCount: 0, windowStart: now,
@@ -72,6 +73,9 @@ class Game {
     i.r = msg.r ? 1 : 0;
     i.f = msg.f ? 1 : 0;
     i.rl = msg.rl ? 1 : 0;
+    const jump = msg.j ? 1 : 0;
+    if (jump && !i.j) i.jp = 1; // پرش با لبهٔ فشردن، نه تکرار خودکار هنگام نگه‌داشتن
+    i.j = jump;
     if (typeof msg.a === 'number' && isFinite(msg.a)) i.a = msg.a;
   }
 
@@ -116,8 +120,23 @@ class Game {
       tvx = (dx / len) * speed;
       tvy = (dy / len) * speed;
     }
-    const mv = S.moveWithVel(p.x, p.y, p.vx, p.vy, tvx, tvy, dt, S.PLAYER.r, S.OBSTACLES, S.WORLD);
+    // پرش عمودی: ارتفاع کافی اجازه می‌دهد از دیوار بگذریم یا روی سکوی پارکور فرود بیاییم.
+    const jumpRequested = !!i.jp;
+    i.jp = 0;
+    const wasGrounded = p.grounded;
+    const jumpVelocity = wasGrounded && jumpRequested ? S.JUMP_VELOCITY : p.vz;
+    const airborneForMove = !wasGrounded || (wasGrounded && jumpRequested);
+    const moveHeight = airborneForMove
+      ? Math.max(p.z, p.z + jumpVelocity * dt - 0.5 * S.GRAVITY * dt * dt)
+      : p.z;
+    const mv = S.moveWithVel(
+      p.x, p.y, p.vx, p.vy, tvx, tvy, dt, S.PLAYER.r, S.OBSTACLES, S.WORLD,
+      S.MOVE_ACCEL, moveHeight,
+    );
     p.x = mv.x; p.y = mv.y; p.vx = mv.vx; p.vy = mv.vy;
+    const support = S.surfaceHeightAt(p.x, p.y, S.OBSTACLES, S.PLAYER.r * 0.8);
+    const vz = S.stepVertical(p.z, p.vz, wasGrounded, jumpRequested, support, dt);
+    p.z = vz.z; p.vz = vz.vz; p.grounded = vz.grounded;
     if (typeof i.a === 'number') p.a = i.a;
 
     // تیراندازی
@@ -144,7 +163,7 @@ class Game {
       const id = 'b' + this.idSeq++;
       this.bullets.set(id, {
         id,
-        x: mx, y: my,
+        x: mx, y: my, z: p.z + S.BULLET_HEIGHT,
         vx: Math.cos(ang) * W.speed,
         vy: Math.sin(ang) * W.speed,
         o: p.id, w: p.weapon, dmg: W.dmg,
@@ -172,7 +191,9 @@ class Game {
           break;
         }
         for (let oi = 0; oi < S.OBSTACLES.length; oi++) {
-          if (S.pointHitsRect(b.x, b.y, S.OBSTACLES[oi], 3)) {
+          const wall = S.OBSTACLES[oi];
+          const top = Number.isFinite(wall.height) ? wall.height : 22;
+          if ((Number.isFinite(b.z) ? b.z : S.BULLET_HEIGHT) <= top && S.pointHitsRect(b.x, b.y, wall, 3)) {
             remove = true;
             this.events.push({ k: 'wall', x: S.r1(b.x), y: S.r1(b.y) });
             break;
@@ -182,6 +203,8 @@ class Game {
 
         for (const p of this.players.values()) {
           if (!p.alive || p.id === b.o) continue;
+          const bulletZ = Number.isFinite(b.z) ? b.z : S.BULLET_HEIGHT;
+          if (bulletZ < p.z - 3 || bulletZ > p.z + S.PLAYER.height + 3) continue;
           if (S.segHitsCircle(px, py, b.x, b.y, p.x, p.y, S.PLAYER.r + 3)) {
             this.damage(p, b, now);
             remove = true;
@@ -224,6 +247,7 @@ class Game {
   respawn(p, now) {
     const spawn = S.findSpawn(S.OBSTACLES, S.WORLD, [...this.players.values()]);
     p.x = spawn.x; p.y = spawn.y;
+    p.z = 0; p.vz = 0; p.grounded = true;
     p.hp = S.PLAYER.hp;
     p.alive = true;
     p.respawnAt = 0;
@@ -242,23 +266,39 @@ class Game {
     if (this.powerups.size < MAX_POWERUPS && now - this.lastPowerup > POWERUP_INTERVAL) {
       this.lastPowerup = now;
       const players = [...this.players.values()];
-      const spot = S.findSpawn(S.OBSTACLES, S.WORLD, [], 60);
+      const platforms = S.OBSTACLES.filter(o => o.parkour && o.w >= 44 && o.h >= 44);
+      let spot;
+      if (platforms.length && Math.random() < 0.35) {
+        const platform = platforms[Math.floor(Math.random() * platforms.length)];
+        spot = {
+          x: Math.round(platform.x + platform.w / 2),
+          y: Math.round(platform.y + platform.h / 2),
+          z: platform.height,
+        };
+      } else {
+        const ground = S.findSpawn(S.OBSTACLES, S.WORLD, [], 60);
+        spot = { x: ground.x, y: ground.y, z: 0 };
+      }
       const far = players.every(p => !p.alive || Math.hypot(p.x - spot.x, p.y - spot.y) > 110);
       if (far) {
         const roll = Math.random();
-        const type = roll < 0.3 ? 'health'
-          : roll < 0.5 ? 'speed'
-          : roll < 0.68 ? 'smg'
-          : roll < 0.84 ? 'shotgun'
-          : 'sniper';
+        const type = roll < 0.2 ? 'health'
+          : roll < 0.34 ? 'speed'
+          : roll < 0.46 ? 'smg'
+          : roll < 0.57 ? 'shotgun'
+          : roll < 0.67 ? 'sniper'
+          : roll < 0.79 ? 'rifle'
+          : roll < 0.9 ? 'revolver'
+          : 'crossbow';
         const id = 'u' + this.idSeq++;
-        this.powerups.set(id, { id, type, x: spot.x, y: spot.y, born: now });
+        this.powerups.set(id, { id, type, x: spot.x, y: spot.y, z: spot.z, born: now });
       }
     }
     const taken = [];
     for (const pu of this.powerups.values()) {
       for (const p of this.players.values()) {
         if (!p.alive) continue;
+        if (Math.abs(p.z - (Number.isFinite(pu.z) ? pu.z : 0)) > 24) continue;
         if (Math.hypot(p.x - pu.x, p.y - pu.y) >= S.PLAYER.r + 15) continue;
         if (pu.type === 'health' && p.hp >= S.PLAYER.hp) continue;
         if (pu.type === 'health') {
@@ -286,7 +326,8 @@ class Game {
     for (const p of this.players.values()) {
       players.push({
         id: p.id, n: p.name, c: p.color,
-        x: S.r1(p.x), y: S.r1(p.y), a: Math.round(p.a * 100) / 100,
+        x: S.r1(p.x), y: S.r1(p.y), z: S.r1(p.z), vz: S.r1(p.vz), gr: p.grounded ? 1 : 0,
+        a: Math.round(p.a * 100) / 100,
         hp: Math.max(0, Math.round(p.hp)), w: p.weapon, am: p.ammo,
         rl: p.reloading ? 1 : 0, al: p.alive ? 1 : 0,
         sp: now < p.speedUntil ? 1 : 0,
@@ -296,14 +337,14 @@ class Game {
     const bullets = [];
     for (const b of this.bullets.values()) {
       bullets.push({
-        id: b.id, x: S.r1(b.x), y: S.r1(b.y),
+        id: b.id, x: S.r1(b.x), y: S.r1(b.y), z: S.r1(Number.isFinite(b.z) ? b.z : S.BULLET_HEIGHT),
         vx: Math.round(b.vx), vy: Math.round(b.vy),
         o: b.o, w: b.w,
       });
     }
     const powerups = [];
     for (const pu of this.powerups.values()) {
-      powerups.push({ id: pu.id, ty: pu.type, x: pu.x, y: pu.y });
+      powerups.push({ id: pu.id, ty: pu.type, x: pu.x, y: pu.y, z: Number.isFinite(pu.z) ? pu.z : 0 });
     }
     return {
       t: 'state',
