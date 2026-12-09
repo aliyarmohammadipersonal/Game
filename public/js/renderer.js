@@ -1,4 +1,5 @@
 /* رندر Canvas — دوربین، درون‌بندی، پارتیکل، نور و افکت‌ها */
+(function () {
 'use strict';
 
 const S = window.SHARED;
@@ -496,3 +497,4 @@ function lighten(hex, amt) {
 }
 
 window.Renderer = Renderer;
+})();

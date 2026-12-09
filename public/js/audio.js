@@ -1,4 +1,5 @@
 /* صداهای پروسیجرال — بدون هیچ فایل صوتی */
+(function () {
 'use strict';
 
 class GameAudio {
@@ -123,3 +124,4 @@ class GameAudio {
 }
 
 window.GameAudio = GameAudio;
+})();

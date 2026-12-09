@@ -1,0 +1,57 @@
+/* تست scope سراسری — اسکریپت‌ها مثل صفحه واقعی در یک scope مشترک اجرا می‌شوند.
+   این تست تعارض const/let بین فایل‌ها (مثل دوباره تعریف شدن S) را شکار می‌کند. */
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const { JSDOM } = require('jsdom');
+
+const ROOT = path.join(__dirname, '..', 'public');
+const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const files = ['js/shared.js', 'js/audio.js', 'js/net.js', 'js/renderer.js', 'js/main.js'];
+
+// ترکیب همه فایل‌ها مثل صفحه واقعی: یک محیط لکسیکال مشترک
+const combined = files
+  .map((f) => `// ===== ${f} =====\n` + fs.readFileSync(path.join(ROOT, f), 'utf8'))
+  .join('\n;\n');
+
+const dom = new JSDOM(html, {
+  url: 'http://localhost:3000/',
+  runScripts: 'outside-only',
+});
+
+// اسکریپت inline هدر (گزارش‌گر خطا) در outside-only اجرا نمی‌شود — دستی اجرا می‌کنیم
+const inlineMatch = html.match(/<script>([\s\S]*?)<\/script>/);
+
+try {
+  if (inlineMatch) dom.window.eval(inlineMatch[1]);
+  dom.window.eval(combined);
+} catch (e) {
+  console.log('❌ تعارض scope سراسری: ' + e.message);
+  console.log('   (یعنی در صفحه واقعی هم SyntaxError می‌دهد)');
+  process.exit(1);
+}
+
+const problems = [];
+for (const name of ['Net', 'Renderer', 'GameAudio']) {
+  if (typeof dom.window[name] !== 'function') problems.push(name + ' تعریف نشده');
+}
+if (!dom.window.SHARED) problems.push('SHARED تعریف نشده');
+if (typeof dom.window.__fatal !== 'function') problems.push('گزارش‌گر خطای صفحه نیست');
+
+// دکمه باید لیسنر کلیک داشته باشد (main.js کامل اجرا شده)
+const btn = dom.window.document.getElementById('playBtn');
+if (!btn) problems.push('دکمه playBtn نیست');
+const log = dom.window.document.getElementById('connLog');
+if (!log || log.hidden || !log.textContent.includes('نسخه ۳')) {
+  problems.push('نشانگر نسخه صفحه در تاریخچه نیست — یعنی main تا انتها اجرا نشده');
+}
+
+if (problems.length) {
+  console.log('❌ مشکلات:');
+  for (const p of problems) console.log('  - ' + p);
+  process.exit(1);
+}
+
+console.log('✅ اسکریپت‌ها در scope سراسری مشترک بدون تعارض لود شدند (نسخه ۳ فعال)');
+process.exit(0);

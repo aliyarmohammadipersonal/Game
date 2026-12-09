@@ -1,4 +1,5 @@
 /* شبکه — کلاینت WebSocket با حالت جایگزین HTTP long-polling */
+(function () {
 'use strict';
 
 class Net {
@@ -240,3 +241,4 @@ class Net {
 }
 
 window.Net = Net;
+})();

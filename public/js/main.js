@@ -1,4 +1,5 @@
 /* اجرای اصلی بازی — لابی، ورودی، پیش‌بینی حرکت و HUD */
+(function () {
 'use strict';
 
 const S = window.SHARED;
@@ -398,7 +399,7 @@ function sendInput() {
 }
 
 /* نسخه صفحه — تا مطمئن شویم فایل جدید لود شده (در باکس تاریخچه دیده می‌شود) */
-logConn('نسخه ۲ — صفحه بارگذاری شد ✓');
+logConn('نسخه ۳ — صفحه بارگذاری شد ✓');
 
 let lastTs = 0;
 
@@ -462,3 +463,4 @@ function loop(ts) {
 
   requestAnimationFrame(loop);
 }
+})();
