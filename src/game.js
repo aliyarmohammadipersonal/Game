@@ -22,13 +22,17 @@ class Game {
 
   /* ---------- بازیکن ---------- */
 
-  addPlayer(ws, name) {
+  addPlayer(meta, name) {
     if (this.players.size >= MAX_PLAYERS) return null;
     const now = Date.now();
     const id = 'p' + this.idSeq++;
     const spawn = S.findSpawn(S.OBSTACLES, S.WORLD, [...this.players.values()]);
     const p = {
-      id, ws,
+      id,
+      transport: (meta && meta.transport) || 'ws',
+      ws: (meta && meta.ws) || null,
+      token: (meta && meta.token) || null,
+      lastSeen: now,
       name: S.sanitizeName(name),
       x: spawn.x, y: spawn.y, a: 0,
       hp: S.PLAYER.hp, alive: true, respawnAt: 0,

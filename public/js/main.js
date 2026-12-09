@@ -45,13 +45,34 @@ nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') start(); }
 
 function start() {
   const name = nameInput.value.trim() || 'بازیکن';
-  localStorage.setItem('meydan_name', name);
+  try { localStorage.setItem('meydan_name', name); } catch { /* بی‌صدا */ }
   playBtn.disabled = true;
   setStatus('در حال اتصال…');
-  audio.init();
-  audio.click();
-  net.connect(name);
+  try {
+    audio.init();
+    audio.click();
+  } catch { /* صدا اختیاری است */ }
+  try {
+    net.connect(name);
+  } catch (e) {
+    setStatus('خطا در شروع اتصال: ' + (e && e.message ? e.message : e), true);
+    playBtn.disabled = false;
+  }
 }
+
+/* بازخورد مراحل اتصال — تا مشکل دقیق دیده شود */
+net.on('stage', (s) => {
+  if (s === 'ws') {
+    setStatus('در حال اتصال…');
+  } else if (s === 'fallback') {
+    setStatus('اتصال مستقیم در دسترس نیست — در حال استفاده از حالت جایگزین…');
+  }
+});
+
+net.on('fail', (m) => {
+  setStatus(m && m.msg ? m.msg : 'اتصال برقرار نشد — دوباره تلاش کن', true);
+  playBtn.disabled = false;
+});
 
 net.on('init', () => {
   setStatus('');
