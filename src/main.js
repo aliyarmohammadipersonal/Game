@@ -3,11 +3,12 @@ import { buildWorld, LANDMARKS, makeTextTexture } from './world.js';
 import { Player } from './player.js';
 import { CameraRig } from './cameraRig.js';
 import { Input } from './input.js';
-import { initAudio, resumeAudio, SFX, setMusicEnabled } from './audio.js';
+import { initAudio, resumeAudio, SFX, setMusicEnabled, startAmbience } from './audio.js';
 import { makeGlowSprite } from './materials.js';
 import { clamp } from './noise.js';
 import { terrainHeight } from './terrain.js';
 import { PandaFriend } from './pandaFriend.js';
+import { ParticleSystem, RisingSprites, ConfettiRain } from './effects.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -111,6 +112,11 @@ await nextFrame();
 
 const friend = new PandaFriend(scene, { x: -12, z: 12 });
 
+// ---- fancy fx systems ----
+const particles = new ParticleSystem(scene, LOW_POWER ? 500 : 900);
+const sprites = new RisingSprites(scene, 40);
+const confetti = new ConfettiRain();
+
 const player = new Player(scene);
 player.pos.set(world.spawn.x, 0, world.spawn.z);
 player.pos.y = 0.35;
@@ -135,50 +141,20 @@ const input = new Input({
 setLoading(92, 'تقریباً آماده... 🎂');
 await nextFrame();
 
-// particle burst pool -----------------------------------------------------
-const bursts = [];
-const burstGeoCache = new THREE.SphereGeometry(1, 6, 5);
-
 function spawnBurst(origin, color = 0xffd93d, count = 26, spread = 3.2) {
-  const group = new THREE.Group();
-  const items = [];
-  for (let i = 0; i < count; i++) {
-    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1 });
-    const m = new THREE.Mesh(burstGeoCache, mat);
-    m.position.copy(origin);
-    const scale = 0.05 + Math.random() * 0.1;
-    m.scale.setScalar(scale);
-    const dir = new THREE.Vector3(
-      (Math.random() - 0.5) * 2,
-      Math.random() * 1.3 + 0.3,
-      (Math.random() - 0.5) * 2
-    )
-      .normalize()
-      .multiplyScalar(spread * (0.4 + Math.random() * 0.8));
-    group.add(m);
-    items.push({ mesh: m, vel: dir, life: 1, scale: scale * 12 });
-  }
-  scene.add(group);
-  bursts.push({ group, items, age: 0, life: 1.1 });
+  particles.burst(origin, {
+    count,
+    color,
+    speed: spread * 0.85,
+    size: 0.11,
+    life: 1.0,
+    spread: 0.9,
+    up: 0.75,
+  });
 }
 
 function updateBursts(dt) {
-  for (let i = bursts.length - 1; i >= 0; i--) {
-    const b = bursts[i];
-    b.age += dt;
-    const t = b.age / b.life;
-    b.items.forEach((it) => {
-      it.vel.y -= 6 * dt;
-      it.mesh.position.addScaledVector(it.vel, dt);
-      it.mesh.material.opacity = Math.max(0, 1 - t);
-      it.mesh.scale.setScalar(it.scale * (0.06 + t * 0.16));
-    });
-    if (t >= 1) {
-      b.items.forEach((it) => it.mesh.material.dispose());
-      scene.remove(b.group);
-      bursts.splice(i, 1);
-    }
-  }
+  // particles are advanced by the main loop via particles.update(dt)
 }
 
 // ---------------------------------------------------------------- state
@@ -252,7 +228,12 @@ $('startBtn').onclick = () => {
   rig.firstFrame = true;
   startMusic();
   showToast('خوش اومدی الهام! 🐼💖');
-  spawnBurst(new THREE.Vector3(player.pos.x, player.pos.y + 1.6, player.pos.z), 0xff8fab, 40, 4);
+  const origin = new THREE.Vector3(player.pos.x, player.pos.y + 1.6, player.pos.z);
+  spawnBurst(origin, 0xff8fab, 60, 5.4);
+  sprites.spawn(origin, 'heart', 8);
+  sprites.spawn(origin, 'sparkle', 6);
+  player.celebrate();
+  confetti.rain(70);
   SFX.fanfare();
 };
 
@@ -267,6 +248,7 @@ function startMusic() {
   if (musicOn) return;
   musicOn = true;
   setMusicEnabled(true);
+  startAmbience();
   $('soundBtn').textContent = '🔊';
 }
 
@@ -370,9 +352,17 @@ $('blowBtn').onclick = () => {
 };
 $('wishClose').onclick = () => {
   toggleOverlay('wishModal', false);
-  // petals celebration
-  spawnBurst(new THREE.Vector3(player.pos.x, player.pos.y + 2, player.pos.z), 0xff8fab, 50, 4.2);
-  spawnBurst(new THREE.Vector3(player.pos.x, player.pos.y + 2, player.pos.z), 0xffd93d, 40, 3.6);
+  const wp = new THREE.Vector3(player.pos.x, player.pos.y + 2, player.pos.z);
+  spawnBurst(wp, 0xff8fab, 70, 5);
+  spawnBurst(wp, 0xffd93d, 60, 4.4);
+  spawnBurst(wp, 0x74c69d, 40, 3.6);
+  sprites.spawn(wp, 'heart', 10);
+  sprites.spawn(wp, 'star', 8);
+  sprites.spawn(wp, 'mushroom', 6);
+  sprites.spawn(wp, 'panda', 3);
+  player.celebrate();
+  confetti.rain(140);
+  SFX.fanfare();
 };
 
 // interactions ------------------------------------------------------------
@@ -453,9 +443,11 @@ function animate() {
   if (!started) rig.yaw += dt * 0.1;
   rig.update(dt, input, player.vel);
 
-  // world + panda friend
+  // world + panda friend + fx
   world.update(time, dt);
   friend.update(dt, player.pos);
+  particles.update(dt);
+  sprites.update(dt);
   updateBursts(dt);
 
   // petals drift
@@ -493,12 +485,13 @@ function animate() {
         world.removeCollectible(c);
         collectedCount++;
         SFX.collect();
-        spawnBurst(
-          new THREE.Vector3(c.position.x, c.position.y + 0.5, c.position.z),
-          c.userData.glow.material.color.getHex(),
-          22,
-          2.6
-        );
+        const cp = new THREE.Vector3(c.position.x, c.position.y + 0.5, c.position.z);
+        const col = c.userData.glow.material.color.getHex();
+        spawnBurst(cp, col, 34, 3.2);
+        spawnBurst(cp, 0xffffff, 10, 1.8);
+        sprites.spawn(cp, 'star', 3);
+        sprites.spawn(cp, 'sparkle', 2);
+        player.celebrate();
         updateScore();
       }
     }
@@ -553,6 +546,14 @@ function updateScore() {
   const fa = (n) => n.toLocaleString('fa-IR');
   $('scoreText').textContent = `${fa(collectedCount)} / ${fa(totalCollectibles)}`;
   $('scoreFill').style.width = `${(collectedCount / totalCollectibles) * 100}%`;
+
+  // springy pop on the HUD card
+  const card = document.querySelector('.hud-card');
+  if (card) {
+    card.classList.remove('pop');
+    void card.offsetWidth;      // force reflow so the animation replays
+    card.classList.add('pop');
+  }
   if (collectedCount === totalCollectibles) {
     setTimeout(() => {
       showToast('همه رو جمع کردی! تو قهرمان جزیره‌ای الهام! 🏆', 3500);
@@ -614,7 +615,11 @@ function handleTap(tap) {
   if (hits.length) {
     player.playTapReaction();
     SFX.pop();
-    spawnBurst(new THREE.Vector3(player.pos.x, player.pos.y + 1.8, player.pos.z), 0xff8fab, 14, 2);
+    SFX.sparkle();
+    const hp = new THREE.Vector3(player.pos.x, player.pos.y + 1.9, player.pos.z);
+    spawnBurst(hp, 0xff8fab, 22, 2.4);
+    sprites.spawn(hp, 'heart', 6);
+    sprites.spawn(hp, 'mushroom', 2);
     const msgs = ['دوستت دارم الهام! 💖', 'تولدت مبارک! 🎂', 'وای چه باحال! ✨', '🍄 قارچ دوست داری؟'];
     showToast(msgs[Math.floor(Math.random() * msgs.length)], 1600);
     return;

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { terrainHeight, createTerrain, scatter, ISLAND_RADIUS } from './terrain.js';
+import { terrainHeight, createTerrain, scatter, ISLAND_RADIUS, GROVE } from './terrain.js';
 import { createMushroom, createTree, createFlower, createGrassTuft, createRock } from './models.js';
 import { mulberry32, makeGlowSprite, propMaterial, glowTexture } from './materials.js';
 import { mergeGeometries } from './BufferGeometryUtils.js';
@@ -351,10 +351,17 @@ export function buildWorld(scene) {
     updatables.push({
       update: (dt, t) => {
         flames.forEach((f, i) => {
-          const s = 1 + Math.sin(t * 9 + i * 2.3) * 0.14;
-          f.flame.scale.set(1, s, 1);
-          f.flame.rotation.y = t * 3 + i;
-          f.glow.material.opacity = 0.45 + Math.sin(t * 8 + i) * 0.18;
+          // organic flame flicker: two frequencies + a little sway
+          const flick = 1 + Math.sin(t * 11 + i * 2.3) * 0.12 + Math.sin(t * 23.7 + i) * 0.06;
+          const sway = Math.sin(t * 3.4 + i * 1.7) * 0.09;
+          f.flame.scale.set(1 - sway * 0.5, flick, 1 - sway * 0.5);
+          f.flame.rotation.y = t * 2.4 + i;
+          f.flame.rotation.z = sway;
+          // flame tip leans and the halo breathes with it
+          f.flame.position.x = Math.sin(t * 2.1 + i) * 0.012;
+          f.flame.position.z = Math.cos(t * 1.8 + i) * 0.012;
+          f.glow.material.opacity = 0.4 + Math.sin(t * 8.3 + i) * 0.2;
+          f.glow.scale.setScalar(1.5 + Math.sin(t * 6 + i * 1.3) * 0.16);
         });
       },
     });
@@ -625,6 +632,141 @@ export function buildWorld(scene) {
         }
         geo.attributes.position.needsUpdate = true;
         mat.opacity = 0.65 + Math.sin(t * 1.7) * 0.25;
+      },
+    });
+  }
+
+  // ============ AMBIENT LIFE: butterflies, falling leaves, spores ============
+  {
+    // ---- butterflies: tiny animated quads that flutter around the flowers ----
+    const wingGeo = new THREE.PlaneGeometry(0.28, 0.22);
+    const wingColors = [0xffb3c6, 0xffe066, 0xc8a2ff, 0x9fe0ff, 0xffb08a];
+    const butterflies = [];
+    for (let i = 0; i < 16; i++) {
+      const col = wingColors[i % wingColors.length];
+      const mat = new THREE.MeshStandardMaterial({
+        color: col,
+        side: THREE.DoubleSide,
+        emissive: col,
+        emissiveIntensity: 0.25,
+        roughness: 0.6,
+      });
+      const left = new THREE.Mesh(wingGeo, mat);
+      const right = new THREE.Mesh(wingGeo, mat);
+      left.position.x = -0.14;
+      right.position.x = 0.14;
+      const g = new THREE.Group();
+      g.add(left, right);
+      const a = rnd() * Math.PI * 2;
+      const r = 8 + rnd() * 30;
+      const bx = Math.cos(a) * r;
+      const bz = Math.sin(a) * r;
+      const by = terrainHeight(bx, bz) + 1 + rnd() * 1.6;
+      g.position.set(bx, by, bz);
+      scene.add(g);
+      butterflies.push({
+        g, left, right,
+        cx: bx, cy: by, cz: bz,
+        phase: rnd() * 10,
+        speed: 0.5 + rnd() * 0.8,
+        radius: 1.4 + rnd() * 2.6,
+        flap: 8 + rnd() * 8,
+      });
+    }
+    updatables.push({
+      update: (dt, t) => {
+        for (const b of butterflies) {
+          const a = t * b.speed + b.phase;
+          b.g.position.x = b.cx + Math.cos(a) * b.radius;
+          b.g.position.z = b.cz + Math.sin(a * 0.9) * b.radius;
+          b.g.position.y = b.cy + Math.sin(a * 1.7) * 0.5;
+          b.g.rotation.y = -a + Math.PI / 2;
+          const flap = Math.abs(Math.sin(t * b.flap + b.phase));
+          b.left.rotation.y = flap * 1.25;
+          b.right.rotation.y = -flap * 1.25;
+        }
+      },
+    });
+
+    // ---- falling leaves: slow rotating quads that respawn at the canopy ----
+    const leafGeo = new THREE.PlaneGeometry(0.2, 0.3);
+    const leafColors = [0x9fd97c, 0x7cc46f, 0xffd97a, 0xffb3c6];
+    const leaves = [];
+    for (let i = 0; i < 70; i++) {
+      const col = leafColors[i % leafColors.length];
+      const m = new THREE.Mesh(
+        leafGeo,
+        new THREE.MeshStandardMaterial({ color: col, side: THREE.DoubleSide, roughness: 0.9 })
+      );
+      const a = rnd() * Math.PI * 2;
+      const r = 10 + rnd() * 38;
+      const x = Math.cos(a) * r;
+      const z = Math.sin(a) * r;
+      m.position.set(x, 6 + rnd() * 14, z);
+      m.rotation.set(rnd() * 6, rnd() * 6, rnd() * 6);
+      scene.add(m);
+      leaves.push({ m, base: m.position.clone(), fall: 0.5 + rnd() * 0.9, phase: rnd() * 10, swirl: 0.6 + rnd() * 1.2 });
+    }
+    updatables.push({
+      update: (dt, t) => {
+        for (const l of leaves) {
+          l.m.position.y -= dt * l.fall;
+          l.m.position.x += Math.sin(t * l.swirl + l.phase) * dt * 0.6;
+          l.m.position.z += Math.cos(t * l.swirl * 0.8 + l.phase) * dt * 0.45;
+          l.m.rotation.x += dt * 1.1;
+          l.m.rotation.z += dt * 0.8;
+          if (l.m.position.y < terrainHeight(l.m.position.x, l.m.position.z) + 0.2) {
+            l.m.position.copy(l.base);
+            l.m.position.y = 6 + Math.random() * 14;
+          }
+        }
+      },
+    });
+
+    // ---- glowing spores rising from the mushroom grove ----
+    const spores = [];
+    const sporeMat = makeGlowSprite(0xffd1e0, 0.5, 0.85);
+    for (let i = 0; i < 46; i++) {
+      const a = rnd() * Math.PI * 2;
+      const r = rnd() * 16;
+      const x = GROVE.x + Math.cos(a) * r;
+      const z = GROVE.z + Math.sin(a) * r;
+      const sp = makeGlowSprite(0xffd1e0, 0.35 + rnd() * 0.5, 0.8);
+      sp.position.set(x, terrainHeight(x, z) + rnd() * 2, z);
+      scene.add(sp);
+      spores.push({ sp, baseY: sp.position.y, phase: rnd() * 10, speed: 0.25 + rnd() * 0.5, life: rnd() });
+    }
+    updatables.push({
+      update: (dt, t) => {
+        for (const s2 of spores) {
+          s2.life += dt * s2.speed;
+          if (s2.life > 1) s2.life = 0;
+          s2.sp.position.y = s2.baseY + s2.life * 4.5;
+          s2.sp.position.x += Math.sin(t * 1.2 + s2.phase) * dt * 0.35;
+          s2.sp.material.opacity = Math.sin(s2.life * Math.PI) * 0.8;
+        }
+      },
+    });
+
+    // ---- sparkling water sparkles on the lake ----
+    const lakeSparkles = [];
+    const ls = LANDMARKS.find((x) => x.id === 'lake');
+    for (let i = 0; i < 18; i++) {
+      const sp = makeGlowSprite(0xffffff, 0.3, 0.9);
+      const a = rnd() * Math.PI * 2;
+      const r = rnd() * 7;
+      sp.position.set(lakeCenterXForSparkle() + Math.cos(a) * r, -0.85, lakeCenterZForSparkle() + Math.sin(a) * r);
+      scene.add(sp);
+      lakeSparkles.push({ sp, phase: rnd() * 10 });
+    }
+    function lakeCenterXForSparkle() { return 32; }
+    function lakeCenterZForSparkle() { return -20; }
+    updatables.push({
+      update: (dt, t) => {
+        for (const s3 of lakeSparkles) {
+          s3.sp.material.opacity = Math.max(0, Math.sin(t * 2.4 + s3.phase)) * 0.85;
+          s3.sp.scale.setScalar(0.22 + Math.abs(Math.sin(t * 1.6 + s3.phase)) * 0.28);
+        }
       },
     });
   }
