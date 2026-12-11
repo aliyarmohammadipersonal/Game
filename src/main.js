@@ -3,7 +3,10 @@ import { buildWorld, LANDMARKS, makeTextTexture } from './world.js';
 import { Player } from './player.js';
 import { CameraRig } from './cameraRig.js';
 import { Input } from './input.js';
-import { initAudio, resumeAudio, SFX, setMusicEnabled, startAmbience, startMetal, stopMetal, isMetalOn } from './audio.js';
+import {
+  initAudio, resumeAudio, SFX, setMusicEnabled, startAmbience,
+  startMetal, stopMetal, isMetalOn, startBallad, stopBallad, isBalladOn,
+} from './audio.js';
 import { makeGlowSprite } from './materials.js';
 import { clamp } from './noise.js';
 import { terrainHeight } from './terrain.js';
@@ -251,6 +254,9 @@ $('soundBtn').onclick = () => {
   if (metalMode) {
     if (musicOn) startMetal();
     else stopMetal();
+  } else if (balladMode) {
+    if (musicOn) startBallad();
+    else stopBallad();
   } else {
     setMusicEnabled(musicOn);
   }
@@ -282,6 +288,9 @@ $('menuMusic').onclick = () => {
   if (metalMode) {
     if (musicOn) startMetal();
     else stopMetal();
+  } else if (balladMode) {
+    if (musicOn) startBallad();
+    else stopBallad();
   } else {
     setMusicEnabled(musicOn);
   }
@@ -388,9 +397,13 @@ $('wishClose').onclick = () => {
 let metalMode = false;
 function toggleMetal() {
   metalMode = !metalMode;
+  balladMode = false;
   if (metalMode) {
+    stopBallad();
+    metalMode = true;
     startMetal();
     stopMusicSoft();
+    world.metalArena.band.setMode('thrash');
     world.metalArena.press();
     const c = world.metalArena.center;
     spawnBurst(new THREE.Vector3(c.x, c.y + 1.6, c.z), 0x8a2be2, 60, 5.2);
@@ -400,6 +413,32 @@ function toggleMetal() {
     showToast('🤘 آهنگ متال! پاندای هدبنگر!', 2200);
   } else {
     stopMetal();
+    world.metalArena.band.setMode('idle');
+    if (musicOn) setMusicEnabled(true);
+    showToast('🎵 برگشتیم به آهنگ جزیره', 1600);
+  }
+}
+
+/* ---------------- ballad mode: the slow song ---------------- */
+let balladMode = false;
+function toggleBallad() {
+  balladMode = !balladMode;
+  metalMode = false;
+  if (balladMode) {
+    stopMetal();
+    startBallad();
+    stopMusicSoft();
+    world.metalArena.band.setMode('ballad');
+    world.metalArena.press();
+    const c = world.metalArena.center;
+    spawnBurst(new THREE.Vector3(c.x, c.y + 1.8, c.z), 0xffd9a0, 44, 3.6);
+    spawnBurst(new THREE.Vector3(c.x, c.y + 3.0, c.z), 0xfff2d4, 22, 2.6);
+    sprites.spawn(new THREE.Vector3(c.x, c.y + 2.2, c.z), 'sparkle', 8);
+    player.celebrate();
+    showToast('🕯 آهنگ آروم بند... گوش کن 🎸', 2400);
+  } else {
+    stopBallad();
+    world.metalArena.band.setMode('idle');
     if (musicOn) setMusicEnabled(true);
     showToast('🎵 برگشتیم به آهنگ جزیره', 1600);
   }
@@ -415,6 +454,10 @@ function interact() {
   const u = nearInteractable.userData;
   if (u.type === 'rock') {
     toggleMetal();
+    return;
+  }
+  if (u.type === 'ballad') {
+    toggleBallad();
     return;
   }
   if (u.type === 'naseem') {
@@ -615,6 +658,9 @@ function animate() {
       } else if (best.userData.type === 'rock') {
         $('interactEmoji').textContent = '🤘';
         $('interactLabel').textContent = isMetalOn() ? 'خاموش کردن راک' : 'روشن کردن راک';
+      } else if (best.userData.type === 'ballad') {
+        $('interactEmoji').textContent = '🎵';
+        $('interactLabel').textContent = isBalladOn() ? 'خاموش کردن آهنگ آروم' : 'آهنگ آروم بند';
       } else if (best.userData.type === 'guitar') {
         $('interactEmoji').textContent = '🎸';
         $('interactLabel').textContent = 'گیتار برقی';

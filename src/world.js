@@ -564,6 +564,7 @@ export function buildWorld(scene) {
   });
   if (metalArena.guitar) interactives.push(metalArena.guitar);
   if (metalArena.rockBtn) interactives.push(metalArena.rockBtn);
+  if (metalArena.balladBtn) interactives.push(metalArena.balladBtn);
 
   // ============ COLLECTIBLES: glowing mushrooms / stars ============
   const collectSpots = [];

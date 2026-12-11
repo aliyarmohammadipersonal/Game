@@ -739,7 +739,9 @@ function metalScheduler() {
 
 export function startMetal() {
   initAudio();
-  if (!ctx || metalOn) return;
+  if (!ctx) return;
+  if (metalOn) return;
+  stopBallad();          // only one stage song at a time
   ensureMetalBus();
   metalOn = true;
   const t = now();
@@ -764,3 +766,203 @@ export function stopMetal() {
 }
 
 export const isMetalOn = () => metalOn;
+
+// =================================================================
+//  BALLAD MODE  🎸🕯
+//  An original 6/8 power ballad in E minor — clean fingerpicked
+//  arpeggios, soft pad, gentle kick, brushed snare. Written in the
+//  spirit of a slow metal ballad: NOT a transcription of any
+//  existing song (no copyrighted melody, harmony or lyrics).
+// =================================================================
+let balladOn = false;
+let balladBus = null;
+let balladSchedulerId = null;
+let balladNextBar = 0;
+let balladBar = 0;
+
+const BALLAD_BPM = 84;
+const BB = 60 / BALLAD_BPM;      // quarter note
+const BEAT6 = BB / 2;            // eighth note (6/8 = 6 eighths per bar)
+
+// E minor: Em – C – G – D  (i – VI – III – VII), 4 bars
+const BALLAD_CHORDS = [
+  { root: 82.41, fifth: 123.47, third: 98.0, color: 0.0 },   // Em
+  { root: 65.41, fifth: 98.0, third: 82.41, color: 0.0 },   // C
+  { root: 98.0, fifth: 146.83, third: 123.47, color: 0.0 }, // G
+  { root: 73.42, fifth: 110.0, third: 92.5, color: 0.0 },   // D
+];
+
+/** Gentle clean guitar: a soft plucked arpeggio voice with a warm low-pass. */
+function cleanPluck(freq, start, dur, gain = 0.085, bright = 2400) {
+  if (!ctx) return;
+  const o = ctx.createOscillator();
+  o.type = 'triangle';
+  o.frequency.value = freq;
+  const o2 = ctx.createOscillator();
+  o2.type = 'sine';
+  o2.frequency.value = freq * 2.005;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, start);
+  g.gain.exponentialRampToValueAtTime(gain, start + 0.012);
+  g.gain.exponentialRampToValueAtTime(gain * 0.42, start + dur * 0.32);
+  g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(bright, start);
+  lp.frequency.exponentialRampToValueAtTime(900, start + dur);
+  lp.Q.value = 0.6;
+  const g2 = ctx.createGain();
+  g2.gain.value = 0.3;
+  o.connect(g);
+  o2.connect(g2);
+  g2.connect(g);
+  g.connect(lp);
+  lp.connect(balladBus);
+  if (reverb) {
+    const send = ctx.createGain();
+    send.gain.value = 0.4;
+    lp.connect(send);
+    send.connect(reverb);
+  }
+  o.start(start);
+  o2.start(start);
+  o.stop(start + dur + 0.03);
+  o2.stop(start + dur + 0.03);
+}
+
+/** Warm sustained pad under the arpeggio. */
+function balladPad(freqs, start, dur, gain = 0.028) {
+  if (!ctx) return;
+  for (const f of freqs) {
+    for (const det of [-4, 4]) {
+      const o = ctx.createOscillator();
+      o.type = 'triangle';
+      o.frequency.value = f;
+      o.detune.value = det;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, start);
+      g.gain.linearRampToValueAtTime(gain, start + 0.7);
+      g.gain.setValueAtTime(gain, start + dur - 0.5);
+      g.gain.linearRampToValueAtTime(0.0001, start + dur);
+      o.connect(g);
+      g.connect(balladBus);
+      o.start(start);
+      o.stop(start + dur + 0.02);
+    }
+  }
+}
+
+function balladKick(t, hard = 0.5) {
+  if (!ctx) return;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.frequency.setValueAtTime(96, t);
+  o.frequency.exponentialRampToValueAtTime(44, t + 0.14);
+  g.gain.setValueAtTime(0.3 * hard, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+  o.connect(g);
+  g.connect(balladBus);
+  o.start(t);
+  o.stop(t + 0.24);
+}
+
+function brushedSnare(t, gain = 0.055) {
+  if (!ctx) return;
+  const len = Math.floor(ctx.sampleRate * 0.2);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2);
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const f = ctx.createBiquadFilter();
+  f.type = 'bandpass';
+  f.frequency.value = 3200;
+  f.Q.value = 0.7;
+  const g = ctx.createGain();
+  g.gain.value = gain;
+  src.connect(f);
+  f.connect(g);
+  g.connect(balladBus);
+  src.start(t);
+}
+
+function balladBar_(bar, t0) {
+  const ch = BALLAD_CHORDS[bar % BALLAD_CHORDS.length];
+  const prog = Math.floor(bar / 4) % 4;   // 4-phrase structure
+
+  // ---- fingerpicked arpeggio (6 eighths + a ring on the last) ----
+  // low root, then a rising figure: 1 - 5 - 8 - 3 - 8 - 5
+  const pattern = [
+    ch.root, ch.root * 2, ch.fifth, ch.third * 2,
+    ch.fifth * 2, ch.third * 2, ch.fifth,
+  ];
+  const dyn = [0.1, 0.055, 0.05, 0.062, 0.048, 0.055, 0.06];
+  for (let i = 0; i < 6; i++) {
+    cleanPluck(pattern[i] || ch.root, t0 + i * BEAT6, BEAT6 * 1.7, dyn[i] * 0.9, 2600);
+  }
+  // let the last chord ring out over the bar line
+  if (bar % 4 === 3) {
+    cleanPluck(ch.root * 2, t0 + 6 * BEAT6, BEAT6 * 3.4, 0.07, 2000);
+    cleanPluck(ch.fifth * 2, t0 + 6.6 * BEAT6, BEAT6 * 3.0, 0.05, 2000);
+  }
+
+  // ---- pad ----
+  balladPad([ch.root * 2, ch.fifth * 2, ch.third * 2], t0, BEAT6 * 6.6, 0.019);
+
+  // ---- soft drums: kick on 1 and 4, brush on 3 ----
+  balladKick(t0, 1);
+  balladKick(t0 + 3 * BEAT6, 0.6);
+  brushedSnare(t0 + 2 * BEAT6, 0.05);
+  if (bar % 4 >= 2) brushedSnare(t0 + 5 * BEAT6, 0.035);
+
+  // ---- a piano-like high answer every other phrase ----
+  if (prog === 2 || prog === 3) {
+    const notes = [ch.third * 4, ch.fifth * 4, ch.third * 4, ch.root * 4];
+    notes.forEach((f, i) => {
+      if (!f) return;
+      cleanPluck(f, t0 + (i + 3) * BEAT6, BEAT6 * 1.4, 0.032, 4200);
+    });
+  }
+}
+
+function balladScheduler() {
+  if (!ctx || !balladOn) return;
+  while (balladNextBar < ctx.currentTime + 0.5 + BB * 3) {
+    balladBar_(balladBar, balladNextBar);
+    balladBar++;
+    balladNextBar += BB * 3;    // 3 quarter notes = one 6/8 bar
+  }
+}
+
+export function startBallad() {
+  initAudio();
+  if (!ctx || balladOn) return;
+  stopMetal();
+  if (!balladBus) {
+    balladBus = ctx.createGain();
+    balladBus.gain.value = 0.0001;
+    balladBus.connect(master);
+  }
+  balladOn = true;
+  const t = now();
+  balladBus.gain.cancelScheduledValues(t);
+  balladBus.gain.setValueAtTime(Math.max(balladBus.gain.value, 0.0001), t);
+  balladBus.gain.linearRampToValueAtTime(0.4, t + 1.2);
+  balladNextBar = t + 0.2;
+  balladBar = 0;
+  balladScheduler();
+  balladSchedulerId = setInterval(balladScheduler, 120);
+}
+
+export function stopBallad() {
+  if (!ctx || !balladOn) return;
+  balladOn = false;
+  clearInterval(balladSchedulerId);
+  balladSchedulerId = null;
+  const t = now();
+  balladBus.gain.cancelScheduledValues(t);
+  balladBus.gain.setValueAtTime(balladBus.gain.value, t);
+  balladBus.gain.linearRampToValueAtTime(0.0001, t + 0.7);
+}
+
+export const isBalladOn = () => balladOn;
