@@ -75,7 +75,31 @@
       <div class="hud-right">
         <button class="icon-btn ui-block" id="soundBtn" title="صدا">🔊</button>
         <button class="icon-btn ui-block" id="helpBtn" title="راهنما">❓</button>
+        <button class="icon-btn ui-block" id="albumBtn" title="آلبوم">🏆</button>
       </div>
+    </div>
+
+    <!-- live world event banner -->
+    <div id="eventBanner" class="event-banner hidden ui-block">
+      <span class="event-emoji" id="eventEmoji">🌠</span>
+      <div class="event-body">
+        <b id="eventTitle">بارش شهاب‌سنگ</b>
+        <small id="eventDesc">آسمون پر از شهاب شد!</small>
+      </div>
+      <span class="event-timer" id="eventTimer">۴۵</span>
+    </div>
+
+    <!-- quest progress card -->
+    <div id="questCard" class="quest-card hidden ui-block">
+      <div class="quest-head">
+        <span class="quest-icon" id="questIcon">🍄</span>
+        <div class="quest-body">
+          <b id="questTitle">قارچ‌های پرنده</b>
+          <small id="questHint">۵ قارچ درخشان جمع کن</small>
+        </div>
+        <span class="quest-count" id="questCount">۰/۵</span>
+      </div>
+      <div class="quest-bar"><div id="questFill"></div></div>
     </div>
 
     <div id="compass" class="ui-block">
@@ -147,8 +171,29 @@
       <button class="menu-item" id="menuMap">🗺️ نقشه جزیره</button>
       <button class="menu-item" id="menuMusic">🎵 موسیقی</button>
       <button class="menu-item" id="menuTrack">🎧 آهنگ خودت رو بذار</button>
+      <button class="menu-item" id="menuAlbum">🏆 آلبوم و جایزه‌ها</button>
       <button class="menu-item" id="menuReset">🔄 از اول شروع کن</button>
       <button class="menu-item close" id="menuClose">بستن</button>
+    </div>
+  </div>
+
+  <!-- album / collection -->
+  <div id="albumModal" class="overlay hidden">
+    <div class="album-card ui-block">
+      <h2>🏆 آلبوم الهام</h2>
+      <p class="album-sub" id="albumSub">جایزه‌ها و یادگاری‌هات</p>
+
+      <h3 class="album-h">🎩 کلاه‌ها</h3>
+      <div class="album-grid" id="albumHats"></div>
+
+      <h3 class="album-h">👗 لباس‌ها</h3>
+      <div class="album-grid" id="albumOutfits"></div>
+
+      <h3 class="album-h">🏅 یادگاری‌ها</h3>
+      <div class="album-stamps" id="albumStamps"></div>
+
+      <p class="album-empty" id="albumEmpty">هنوز چیزی جمع نکردی — ایونت‌ها رو دنبال کن!</p>
+      <button class="menu-item close" id="albumClose">بستن</button>
     </div>
   </div>
 

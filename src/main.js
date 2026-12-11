@@ -8,6 +8,9 @@ import {
   startMetal, stopMetal, isMetalOn, startBallad, stopBallad, isBalladOn,
 } from './audio.js';
 import * as Track from './customTrack.js';
+import { EventEngine, QUESTS, WORLD_EVENTS } from './events.js';
+import { SkyEvents } from './skyEvents.js';
+import { Wardrobe, HATS, OUTFITS } from './cosmetics.js';
 import { getAudioGraph } from './audio.js';
 import { makeGlowSprite } from './materials.js';
 import { clamp } from './noise.js';
@@ -138,6 +141,217 @@ const sprites = new RisingSprites(scene, 40);
 const confetti = new ConfettiRain();
 
 const player = new Player(scene);
+const wardrobe = new Wardrobe(player);
+const skyEvents = new SkyEvents(scene);
+
+/* ==================================================================
+   EVENT SYSTEM — world events, festivals, quests, rewards
+   ================================================================== */
+const BASE_SKY = 0xa8d8f0;
+const BASE_FOG = { color: 0xffe7d6, near: 55, far: 190 };
+let skyLerp = 1;                 // 0 = fully in event palette
+let targetSky = new THREE.Color(BASE_SKY);
+let targetFog = new THREE.Color(BASE_FOG.color);
+let targetNear = BASE_FOG.near;
+let targetFar = BASE_FOG.far;
+let targetSunTint = new THREE.Color(0xfff2d5);
+
+const fa = (n) => (n ?? 0).toLocaleString('fa-IR');
+
+let lastJumpCount = 0;
+const events = new EventEngine({
+  toast: (m, ms) => showToast(m, ms),
+  onWorldEvent: (def, ended) => {
+    if (def) {
+      skyEvents.setActive(def.id);
+      skyLerp = 0;
+      targetSky.set(def.sky);
+      targetFog.set(def.fog);
+      targetSunTint.set(def.sunTint);
+      targetNear = def.id === 'fog' ? 12 : 55;
+      targetFar = def.id === 'fog' ? 90 : 190;
+      showEventBanner(def);
+    } else {
+      skyEvents.setActive(null);
+      targetSky.set(BASE_SKY);
+      targetFog.set(BASE_FOG.color);
+      targetSunTint.set(0xfff2d5);
+      targetNear = BASE_FOG.near;
+      targetFar = BASE_FOG.far;
+      hideEventBanner();
+    }
+  },
+  onFestival: (def, quest, ended) => {
+    if (def) {
+      showEventBanner(def, quest);
+      // a festival lights its own landmark
+      const lm = LANDMARKS.find((l) => l.id === def.landmark);
+      if (lm) {
+        spawnBurst(new THREE.Vector3(lm.x, terrainHeight(lm.x, lm.z) + 2.5, lm.z), def.tint, 60, 5);
+        sprites.spawn(new THREE.Vector3(lm.x, terrainHeight(lm.x, lm.z) + 2, lm.z), 'star', 6);
+      }
+    } else {
+      hideEventBanner();
+    }
+  },
+  onQuestStart: (def) => {
+    showQuestCard(def);
+    showToast(`${def.icon} مأموریت جدید: ${def.hint}`, 2800);
+  },
+  onQuestProgress: (q) => updateQuestCard(q),
+  onQuestDone: (def) => {
+    const card = $('questCard');
+    if (card) {
+      card.classList.add('done');
+      setTimeout(() => card.classList.remove('done'), 700);
+    }
+    SFX.fanfare();
+    spawnBurst(new THREE.Vector3(player.pos.x, player.pos.y + 2.2, player.pos.z), 0xffd93d, 46, 4);
+    sprites.spawn(new THREE.Vector3(player.pos.x, player.pos.y + 2, player.pos.z), 'star', 6);
+    confetti.rain(80);
+    player.celebrate();
+    setTimeout(() => {
+      if (!events.quest) hideQuestCard();
+    }, 2600);
+  },
+  onStateChange: () => refreshAlbum(),
+});
+
+// meteors feed the 'wish on a shooting star' quest
+skyEvents.onMeteor = () => {
+  events.counters.meteor += 1;
+  if (events.quest && events.quest.def.counter === 'meteor') {
+    events.quest.count += 1;
+    events.opts.onQuestProgress?.(events.quest);
+    if (events.quest.count >= events.quest.def.goal) events.finishQuest();
+  }
+  SFX.sparkle();
+};
+
+/* ---- banner ---- */
+let bannerTimer = null;
+function showEventBanner(def, quest = null) {
+  const el = $('eventBanner');
+  $('eventEmoji').textContent = def.emoji;
+  $('eventTitle').textContent = def.name;
+  $('eventDesc').textContent = def.blurb || '';
+  $('eventTimer').textContent = fa(Math.ceil(def.dur || 75));
+  el.classList.remove('hidden');
+  requestAnimationFrame(() => el.classList.add('show'));
+}
+function hideEventBanner() {
+  const el = $('eventBanner');
+  if (el) {
+    el.classList.remove('show');
+    setTimeout(() => el.classList.add('hidden'), 400);
+  }
+}
+
+/* ---- quest card ---- */
+function showQuestCard(def) {
+  const card = $('questCard');
+  $('questIcon').textContent = def.icon;
+  $('questTitle').textContent = def.name;
+  $('questHint').textContent = def.hint;
+  $('questCount').textContent = `${fa(0)}/${fa(def.goal)}`;
+  $('questFill').style.width = '0%';
+  card.classList.remove('hidden');
+  requestAnimationFrame(() => card.classList.add('show'));
+}
+function updateQuestCard(q) {
+  const def = q.def || q;
+  const count = q.count ?? 0;
+  $('questCount').textContent = `${fa(count)}/${fa(def.goal)}`;
+  $('questFill').style.width = `${Math.min(100, (count / def.goal) * 100)}%`;
+}
+function hideQuestCard() {
+  const card = $('questCard');
+  if (!card) return;
+  card.classList.remove('show');
+  setTimeout(() => card.classList.add('hidden'), 400);
+}
+
+/* ---- album ---- */
+const STAMP_LABELS = {
+  'reward:hat:crown': '👑 تاج',
+  'reward:hat:mushroom': '🍄 قارچ',
+  'reward:hat:star': '⭐ ستاره',
+  'reward:hat:metal': '🤘 متال',
+  'reward:hat:bolt': '⚡ آذرخش',
+  'reward:hat:flower': '🌸 گل',
+  'reward:outfit:party': '🎉 جشن',
+  'reward:outfit:beach': '🏖 ساحل',
+  'reward:outfit:aurora': '🌌 شفق',
+  'reward:outfit:birthday': '🎂 تولد',
+};
+
+function refreshAlbum() {
+  if ($('albumModal')?.classList.contains('hidden')) return;
+  const owned = new Set(events.rewards);
+
+  // hats
+  const hatsEl = $('albumHats');
+  hatsEl.innerHTML = '';
+  for (const [id, def] of Object.entries(HATS)) {
+    const has = owned.has(`hat:${id}`);
+    const on = wardrobe.wearing.hat === id;
+    const el = document.createElement('button');
+    el.className = `album-item${has ? '' : ' locked'}${on ? ' on' : ''}`;
+    el.innerHTML = `<span>${def.emoji}</span><small>${def.name}</small>`;
+    if (has) {
+      el.onclick = () => {
+        wardrobe.wearHat(on ? null : id);
+        refreshAlbum();
+        SFX.ui();
+      };
+    }
+    hatsEl.appendChild(el);
+  }
+
+  // outfits
+  const outfitsEl = $('albumOutfits');
+  outfitsEl.innerHTML = '';
+  for (const [id, def] of Object.entries(OUTFITS)) {
+    const has = owned.has(`outfit:${id}`);
+    const on = wardrobe.wearing.outfit === id;
+    const el = document.createElement('button');
+    el.className = `album-item${has ? '' : ' locked'}${on ? ' on' : ''}`;
+    el.innerHTML = `<span>${def.emoji}</span><small>${def.name}</small>`;
+    if (has) {
+      el.onclick = () => {
+        wardrobe.wearOutfit(on ? null : id);
+        refreshAlbum();
+        SFX.ui();
+      };
+    }
+    outfitsEl.appendChild(el);
+  }
+
+  // stamps
+  const stampsEl = $('albumStamps');
+  stampsEl.innerHTML = '';
+  const stamps = [...events.stamps];
+  for (const s of stamps) {
+    const label = STAMP_LABELS[s] || (s.startsWith('festival:') ? '🎪 جشنواره' : s.startsWith('quest:') ? '📜 مأموریت' : '🏅');
+    const el = document.createElement('span');
+    el.className = 'stamp';
+    el.textContent = label;
+    stampsEl.appendChild(el);
+  }
+  $('albumEmpty').classList.toggle('hidden', stamps.length > 0 || events.rewards.size > 0);
+  $('albumSub').textContent = `${fa(events.completedQuests.size)} مأموریت • ${fa(events.rewards.size)} جایزه`;
+}
+
+function openAlbum() {
+  toggleOverlay('menu', false);
+  toggleOverlay('albumModal', true);
+  refreshAlbum();
+}
+
+$('menuAlbum').onclick = openAlbum;
+$('albumBtn').onclick = openAlbum;
+$('albumClose').onclick = () => toggleOverlay('albumModal', false);
+
 player.pos.set(world.spawn.x, 0, world.spawn.z);
 player.pos.y = 0.35;
 setLoading(62, 'بیدار کردن پاندای گوگولی... 🐼');
@@ -581,6 +795,7 @@ function interact() {
   }
   if (u.type === 'naseem') {
     naseem.react();
+    events.bump('naseem');
     SFX.chime();
     SFX.sparkle();
     const np = naseem.headWorld();
@@ -618,6 +833,7 @@ function interact() {
     spawnBurst(new THREE.Vector3(lm.x, baseY + 2.6, lm.z), lm.color, 30, 3.4);
     if (!lm.seen) {
       lm.seen = true;
+      events.bump('landmark');
       showToast(`کشف شد: ${lm.name} ${lm.emoji}`, 2000);
       discoveredCount++;
       checkAllDiscovered();
@@ -686,6 +902,39 @@ function animate() {
 
   // world + panda friend + fx
   world.update(time, dt);
+  // ---- event engine tick ----
+  if ((player.jumpCount || 0) > (lastJumpCount || 0)) {
+    events.bump('jump', (player.jumpCount || 0) - (lastJumpCount || 0));
+    lastJumpCount = player.jumpCount || 0;
+  }
+  events.update(dt, player.pos);
+
+  // metalTime quest counter grows while metal mode plays
+  if (metalMode) events.counters.metalTime += dt;
+  // festival countdowns shown in the banner
+  if (events.festival) {
+    const el = $('eventTimer');
+    if (el) el.textContent = fa(Math.ceil(events.festival.timeLeft));
+  } else if (events.world) {
+    const el = $('eventTimer');
+    if (el) el.textContent = fa(Math.ceil(events.world.timeLeft));
+  }
+
+  // ---- world palette blending ----
+  skyLerp = Math.min(1, skyLerp + dt * 0.5);
+  const k = Math.min(1, dt * 0.9);
+  scene.background.lerp(targetSky, k);
+  if (scene.fog) {
+    scene.fog.color.lerp(targetFog, k);
+    scene.fog.near += (targetNear - scene.fog.near) * k;
+    scene.fog.far += (targetFar - scene.fog.far) * k;
+  }
+  sun.color.lerp(targetSunTint, k);
+  skyEvents.update(dt, time, camera.position);
+
+  // wardrobe idle animation
+  wardrobe.update(dt, time);
+
   // ---- custom track: drive the band + stage lights from the real music ----
   if (Track.isTrackPlaying()) {
     const energy = Math.max(Track.currentEnergy(), Track.liveLoudness() * 1.4);
@@ -740,6 +989,10 @@ function animate() {
       if (dx * dx + dz * dz < 2.1 * 2.1 && Math.abs(dy) < 2.2) {
         world.removeCollectible(c);
         collectedCount++;
+        // event counters
+        const kind = c.userData.kind || (c.userData.isStar ? 'star' : 'mushroom');
+        events.bump(kind === 'star' ? 'star' : 'mushroom');
+        if (c.userData.nearBeach) events.bump('beach');
         SFX.collect();
         const cp = new THREE.Vector3(c.position.x, c.position.y + 0.5, c.position.z);
         const col = c.userData.glow.material.color.getHex();
