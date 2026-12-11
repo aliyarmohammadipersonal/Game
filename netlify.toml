@@ -6,7 +6,10 @@
 # that file at the root.
 
 [build]
-  command = "node build.mjs && mkdir -p netlify-site && cp index.html netlify-site/index.html"
+  # build.mjs writes a fresh index.html itself. The publish step copies only
+  # that file, so a failed build leaves nothing to publish instead of
+  # silently shipping whatever index.html was already on disk.
+  command = "node build.mjs && mkdir -p netlify-site && cp dist/index.html netlify-site/index.html"
   publish = "netlify-site"
 
 # Serve the game as HTML. Without this some static hosts hand an .html file
