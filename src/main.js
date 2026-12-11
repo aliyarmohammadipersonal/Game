@@ -11,6 +11,27 @@ import { PandaFriend } from './pandaFriend.js';
 
 const $ = (id) => document.getElementById(id);
 
+// ------------------------------------------------------------ boot watchdog
+// If anything throws (or WebGL is unavailable) the loading screen would sit
+// there forever.  After 8 seconds we surface a friendly retry card instead.
+let booted = false;
+const bootWatchdog = setTimeout(() => {
+  if (booted) return;
+  const fail = document.getElementById('loadFail');
+  const status = document.getElementById('loadingStatus');
+  if (fail) fail.classList.remove('hidden');
+  if (status) status.textContent = 'یه کم طولانی شد...';
+}, 8000);
+
+window.addEventListener('error', (e) => {
+  if (booted) return;
+  console.error('[boot] failed:', e.message);
+  const fail = document.getElementById('loadFail');
+  const status = document.getElementById('loadingStatus');
+  if (fail) fail.classList.remove('hidden');
+  if (status) status.textContent = 'خطا در شروع بازی';
+}, { once: true });
+
 // ---------------------------------------------------------------- renderer
 const canvas = $('scene');
 const renderer = new THREE.WebGLRenderer({
@@ -607,6 +628,9 @@ function handleTap(tap) {
 }
 
 // kick off
+booted = true;
+clearTimeout(bootWatchdog);
+
 $('loading').classList.add('fade');
 setTimeout(() => $('loading').remove(), 700);
 toggleOverlay('intro', true);
