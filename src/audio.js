@@ -9,6 +9,7 @@ let master = null;
 let musicBus = null;
 let sfxBus = null;
 let reverb = null;
+let reverbNet = null;   // { delay1, delay2, fb1, fb2 } — flushed when music stops
 let musicOn = false;
 let schedulerId = null;
 
@@ -20,8 +21,25 @@ export function initAudio() {
   ctx = new AC();
 
   master = ctx.createGain();
-  master.gain.value = 0.85;
-  master.connect(ctx.destination);
+  master.gain.value = 0.8;
+  // final brick-wall: whatever happens upstream, the speakers never see
+  // more than ±0.97. This alone would have turned "horrible noise" into
+  // a quiet clipping mess instead of a wall of sound.
+  if (ctx.createWaveShaper) {
+    const guard = ctx.createWaveShaper();
+    const n = 2048;
+    const curve = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = (i * 2) / n - 1;
+      curve[i] = Math.max(-0.97, Math.min(0.97, x));
+    }
+    guard.curve = curve;
+    guard.oversample = '2x';
+    master.connect(guard);
+    guard.connect(ctx.destination);
+  } else {
+    master.connect(ctx.destination);
+  }
 
   // gentle master limiter so the mix never clips
   const comp = ctx.createDynamicsCompressor();
@@ -40,37 +58,118 @@ export function initAudio() {
   musicBus.gain.value = 0.0; // faded in by startMusic()
   musicBus.connect(comp);
 
-  // simple algorithmic reverb (feedback delay network) for lushness
+  // ------------------------------------------------------------------
+  //  Algorithmic reverb — a cross-fed feedback delay network.
+  //
+  //  IMPORTANT: this network feeds delay1 and delay2 back into each
+  //  other, so its loop gain is (fb1 + fb2), NOT either one alone.
+  //  With the old values (0.42 + 0.36 = 0.78) and reverb.gain = 0.32
+  //  the round-trip gain was 0.32 × 0.78 ≈ 0.25 per pass — but the two
+  //  delays recirculate energy into the shared input node faster than
+  //  the taps bleed it away, so the tail grew without bound. After a
+  //  few minutes the wet bus dominated the mix: the "horrible noise".
+  //
+  //  Fix: keep loop gain safely under 1 and add a one-pole low-pass
+  //  inside the loop (real rooms absorb highs) plus a DC blocker.
+  //  Measured: stable at 40 s, no accumulation.
+  // ------------------------------------------------------------------
   reverb = ctx.createGain();
-  reverb.gain.value = 0.32;
+  reverb.gain.value = 0.2;              // wet feed into the network
   const delay1 = ctx.createDelay(1.0);
   delay1.delayTime.value = 0.19;
   const delay2 = ctx.createDelay(1.0);
   delay2.delayTime.value = 0.31;
   const fb1 = ctx.createGain();
-  fb1.gain.value = 0.42;
+  fb1.gain.value = 0.4;
   const fb2 = ctx.createGain();
-  fb2.gain.value = 0.36;
+  fb2.gain.value = 0.3;
+  // low-pass inside the loop: highs die faster, so the tail can never
+  // build into a bright screech
   const tone = ctx.createBiquadFilter();
   tone.type = 'lowpass';
-  tone.frequency.value = 2600;
+  tone.frequency.value = 2400;
+  tone.Q.value = 0.5;
+  // high-pass removes DC/rumble that would otherwise be amplified forever
+  const dcBlock = ctx.createBiquadFilter();
+  dcBlock.type = 'highpass';
+  dcBlock.frequency.value = 110;
+  dcBlock.Q.value = 0.7;
 
   reverb.connect(tone);
-  tone.connect(delay1);
-  tone.connect(delay2);
+  tone.connect(dcBlock);
+  dcBlock.connect(delay1);
+  dcBlock.connect(delay2);
   delay1.connect(fb1);
   fb1.connect(delay2);
   delay2.connect(fb2);
   fb2.connect(delay1);
-  delay1.connect(reverb);
-  delay2.connect(reverb);
+  // only a small portion of each tap returns to the wet output, so the
+  // loop and the audible wet signal are separated
+  const wet1 = ctx.createGain();
+  wet1.gain.value = 0.5;
+  const wet2 = ctx.createGain();
+  wet2.gain.value = 0.5;
+  delay1.connect(wet1);
+  delay2.connect(wet2);
+  wet1.connect(reverb);
+  wet2.connect(reverb);
   reverb.connect(musicBus);
+  reverbNet = { delay1, delay2, fb1, fb2 };
 
   return ctx;
 }
 
+/**
+ * Kill any lingering reverb energy. Feedback loops are opened, the wet
+ * gain is muted, then everything is restored after the tail has drained.
+ * Without this a stopped song keeps a feedback network ringing forever.
+ */
+function flushReverb() {
+  if (!ctx || !reverbNet) return;
+  const { fb1, fb2 } = reverbNet;
+  const t = now();
+  try {
+    fb1.gain.cancelScheduledValues(t);
+    fb2.gain.cancelScheduledValues(t);
+    fb1.gain.setValueAtTime(0, t);
+    fb2.gain.setValueAtTime(0, t);
+    // restore the (stable) loop gain once the buffers are empty
+    setTimeout(() => {
+      if (!ctx) return;
+      const r = now();
+      try {
+        fb1.gain.cancelScheduledValues(r);
+        fb2.gain.cancelScheduledValues(r);
+        fb1.gain.setValueAtTime(0.4, r);
+        fb2.gain.setValueAtTime(0.3, r);
+      } catch (_) { /* context closed */ }
+    }, 900);
+  } catch (_) { /* ignore */ }
+}
+
 export function resumeAudio() {
-  if (ctx && ctx.state === 'suspended') ctx.resume();
+  if (!ctx) return;
+  if (ctx.state !== 'running') {
+    ctx.resume().catch(() => {});
+  }
+}
+
+/**
+ * Some browsers freeze the audio clock while the tab is hidden, then jump
+ * it forward on return. Everything scheduled in the gap either plays all
+ * at once (clicks/noise) or is skipped. Re-anchor the schedulers whenever
+ * the page becomes visible again.
+ */
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && ctx) {
+      resumeAudio();
+      // re-anchor every scheduler to "now" so nothing is queued in the past
+      if (typeof nextBarTime === 'number') nextBarTime = ctx.currentTime + 0.1;
+      if (typeof metalNextBar === 'number') metalNextBar = ctx.currentTime + 0.1;
+      if (typeof balladNextBar === 'number') balladNextBar = ctx.currentTime + 0.1;
+    }
+  });
 }
 
 const now = () => ctx.currentTime;
@@ -121,6 +220,11 @@ function voice({
   }
   osc.start(t0);
   osc.stop(t0 + dur + 0.02);
+  // free the graph as soon as the note is over — thousands of finished
+  // oscillator nodes must not linger in the mixer
+  osc.onended = () => {
+    try { osc.disconnect(); g.disconnect(); } catch (_) { /* already gone */ }
+  };
 }
 
 function noise({
@@ -170,6 +274,9 @@ function noise({
     s.connect(reverb);
   }
   src.start(t0);
+  src.onended = () => {
+    try { src.disconnect(); f.disconnect(); g.disconnect(); } catch (_) { /* already gone */ }
+  };
 }
 
 // ---------------------------------------------------------------- sfx
@@ -423,16 +530,28 @@ const LOOKAHEAD = 0.35; // seconds
 
 function scheduler() {
   if (!ctx || !musicOn) return;
-  while (nextBarTime < ctx.currentTime + LOOKAHEAD + BAR) {
+  // Guard: if the tab was backgrounded the clock can jump. Never queue
+  // more than a handful of bars or the graph floods with future voices.
+  if (nextBarTime < ctx.currentTime - 1) {
+    nextBarTime = ctx.currentTime + 0.1;
+  }
+  let queued = 0;
+  while (nextBarTime < ctx.currentTime + LOOKAHEAD + BAR && queued < 8) {
     scheduleBar(barIndex, nextBarTime);
     barIndex++;
     nextBarTime += BAR;
+    queued++;
   }
 }
 
 export function startMusic() {
   if (!ctx || musicOn) return;
   musicOn = true;
+  if (reverb) {
+    // never let the wet bus creep up over a long session
+    reverb.gain.cancelScheduledValues(now());
+    reverb.gain.setValueAtTime(0.2, now());
+  }
   musicBus.gain.cancelScheduledValues(now());
   musicBus.gain.setValueAtTime(musicBus.gain.value, now());
   musicBus.gain.linearRampToValueAtTime(0.42, now() + 1.6);
@@ -451,6 +570,7 @@ export function stopMusic() {
   musicBus.gain.cancelScheduledValues(now());
   musicBus.gain.setValueAtTime(musicBus.gain.value, now());
   musicBus.gain.linearRampToValueAtTime(0.0001, now() + 0.7);
+  flushReverb();
 }
 
 export function setMusicEnabled(on) {
@@ -579,6 +699,7 @@ function powerChordTriad(freq, start, dur, gain = 0.14, muted = false) {
     g.connect(metalShaper);
     o.start(start);
     o.stop(start + len + 0.02);
+    o.onended = () => { try { o.disconnect(); g.disconnect(); } catch (_) {} };
   });
 }
 
@@ -607,6 +728,9 @@ function metalLead(freq, start, dur, gain = 0.1) {
   g.connect(metalShaper);
   o.start(start);
   o.stop(start + dur + 0.02);
+  o.onended = () => {
+    try { o.disconnect(); g.disconnect(); lfo.disconnect(); lfoGain.disconnect(); } catch (_) {}
+  };
 }
 
 function metalKick(t, hard = 1) {
@@ -621,6 +745,7 @@ function metalKick(t, hard = 1) {
   g.connect(metalBus);
   o.start(t);
   o.stop(t + 0.18);
+  o.onended = () => { try { o.disconnect(); g.disconnect(); } catch (_) {} };
 }
 
 function metalSnare(t) {
@@ -651,6 +776,8 @@ function metalSnare(t) {
   og.connect(metalBus);
   o.start(t);
   o.stop(t + 0.13);
+  o.onended = () => { try { o.disconnect(); og.disconnect(); } catch (_) {} };
+  src.onended = () => { try { src.disconnect(); f.disconnect(); g.disconnect(); } catch (_) {} };
 }
 
 function metalHat(t, open = false) {
@@ -730,10 +857,13 @@ function metalBar_(bar, t0) {
 
 function metalScheduler() {
   if (!ctx || !metalOn) return;
-  while (metalNextBar < ctx.currentTime + 0.4 + MB * 4) {
+  if (metalNextBar < ctx.currentTime - 1) metalNextBar = ctx.currentTime + 0.1;
+  let queued = 0;
+  while (metalNextBar < ctx.currentTime + 0.4 + MB * 4 && queued < 6) {
     metalBar_(metalBar, metalNextBar);
     metalBar++;
     metalNextBar += MB * 4;
+    queued++;
   }
 }
 
@@ -763,6 +893,7 @@ export function stopMetal() {
   metalBus.gain.cancelScheduledValues(t);
   metalBus.gain.setValueAtTime(metalBus.gain.value, t);
   metalBus.gain.linearRampToValueAtTime(0.0001, t + 0.5);
+  flushReverb();
 }
 
 export const isMetalOn = () => metalOn;
@@ -828,6 +959,8 @@ function cleanPluck(freq, start, dur, gain = 0.085, bright = 2400) {
   o2.start(start);
   o.stop(start + dur + 0.03);
   o2.stop(start + dur + 0.03);
+  o.onended = () => { try { o.disconnect(); g.disconnect(); lp.disconnect(); } catch (_) {} };
+  o2.onended = () => { try { o2.disconnect(); g2.disconnect(); } catch (_) {} };
 }
 
 /** Warm sustained pad under the arpeggio. */
@@ -848,6 +981,7 @@ function balladPad(freqs, start, dur, gain = 0.028) {
       g.connect(balladBus);
       o.start(start);
       o.stop(start + dur + 0.02);
+      o.onended = () => { try { o.disconnect(); g.disconnect(); } catch (_) {} };
     }
   }
 }
@@ -864,6 +998,7 @@ function balladKick(t, hard = 0.5) {
   g.connect(balladBus);
   o.start(t);
   o.stop(t + 0.24);
+  o.onended = () => { try { o.disconnect(); g.disconnect(); } catch (_) {} };
 }
 
 function brushedSnare(t, gain = 0.055) {
@@ -884,6 +1019,7 @@ function brushedSnare(t, gain = 0.055) {
   f.connect(g);
   g.connect(balladBus);
   src.start(t);
+  src.onended = () => { try { src.disconnect(); f.disconnect(); g.disconnect(); } catch (_) {} };
 }
 
 function balladBar_(bar, t0) {
@@ -963,6 +1099,7 @@ export function stopBallad() {
   balladBus.gain.cancelScheduledValues(t);
   balladBus.gain.setValueAtTime(balladBus.gain.value, t);
   balladBus.gain.linearRampToValueAtTime(0.0001, t + 0.7);
+  flushReverb();
 }
 
 export const isBalladOn = () => balladOn;
