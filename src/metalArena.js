@@ -3,6 +3,7 @@ import { mergeGeometries } from './BufferGeometryUtils.js';
 import { tint, propMaterial, makeGlowSprite } from './materials.js';
 import { terrainHeight, STAGE } from './terrain.js';
 import { makeTextTexture } from './world.js';
+import { buildBand } from './metalBand.js';
 
 /**
  * The Metal Garden — a tiny concert stage on the island where
@@ -45,6 +46,12 @@ export function buildMetalArena(scene, rnd = Math.random) {
     stageMesh.castShadow = true;
     root.add(stageMesh);
   }
+
+  // ---------------- the band on stage ----------------
+  const band = buildBand(root);
+  // sit the band on the deck, not the ground
+  band.root.position.y = 0.5;
+  updatables.push({ update: (dt, t) => band.update(dt, t) });
 
   // ---------------- backline: amps + drums ----------------
   const ampParts = [];
@@ -362,6 +369,7 @@ export function buildMetalArena(scene, rnd = Math.random) {
 
   // ---------------- the big red ROCK button ----------------
   let rockBtn = null;
+  let balladBtn = null;
   {
     const pedestal = new THREE.Mesh(
       new THREE.CylinderGeometry(0.34, 0.44, 0.9, 12),
@@ -400,6 +408,63 @@ export function buildMetalArena(scene, rnd = Math.random) {
     );
     rockSprite.position.set(-2.6, 2.35, 5.0);
     root.add(rockSprite);
+
+    // ---- the gold BALLAD button, right beside it ----
+    const pedestal2 = pedestal.clone();
+    pedestal2.position.set(2.5, 0.45, 5.0);
+    root.add(pedestal2);
+
+    const balladMat = new THREE.MeshStandardMaterial({ color: 0xffc94d, emissive: 0x7a5200, emissiveIntensity: 0.85, roughness: 0.4 });
+    balladBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.18, 16), balladMat);
+    balladBtn.position.set(2.5, 0.99, 5.0);
+    balladBtn.castShadow = true;
+    root.add(balladBtn);
+    const balladCap = new THREE.Mesh(
+      new THREE.SphereGeometry(0.3, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
+      new THREE.MeshStandardMaterial({ color: 0xffe08a, emissive: 0xffb020, emissiveIntensity: 1.0, roughness: 0.28 })
+    );
+    balladCap.position.set(2.5, 1.08, 5.0);
+    root.add(balladCap);
+    balladBtn.userData.cap = balladCap;
+    balladBtn.userData.pressT = 0;
+
+    const balladGlow = makeGlowSprite(0xffc94d, 1.8, 0.6);
+    balladGlow.position.set(2.5, 1.3, 5.0);
+    root.add(balladGlow);
+
+    const balladTex = makeTextTexture('🎵 آروم', {
+      width: 512, height: 200, bg: '#ffffff', color: '#b07a00',
+      border: '#ffc94d', font: '900 88px "Fredoka", "Vazirmatn", sans-serif', radius: 26, transparent: true,
+    });
+    const balladSprite = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.5, 0.58),
+      new THREE.MeshBasicMaterial({ map: balladTex, transparent: true, depthWrite: false })
+    );
+    balladSprite.position.set(2.5, 2.35, 5.0);
+    root.add(balladSprite);
+
+    balladBtn.userData.type = 'ballad';
+    balladBtn.userData.label = 'دکمه آهنگ آروم';
+    balladBtn.userData.landmark = { x: STAGE.x + 2.5, z: STAGE.z + 5.0, emoji: '🎵', name: 'دکمه آهنگ آروم' };
+    balladBtn.userData.worldPos = new THREE.Vector3(STAGE.x + 2.5, baseY + 1.15, STAGE.z + 5.0);
+
+    updatables.push({
+      update: (dt, t) => {
+        let press = 0;
+        if (balladBtn.userData.pressT > 0) {
+          balladBtn.userData.pressT = Math.max(0, balladBtn.userData.pressT - dt * 2.6);
+          const p = 1 - balladBtn.userData.pressT;
+          press = Math.sin(p * Math.PI) * 0.11;
+          balladMat.emissiveIntensity = 0.85 + Math.sin(p * Math.PI) * 2.6;
+        }
+        const bob = Math.sin(t * 2.4 + 1.9) * 0.035;
+        balladBtn.position.y = 0.99 + bob - press;
+        balladCap.position.y = 1.08 + bob - press;
+        balladGlow.material.opacity = 0.32 + Math.abs(Math.sin(t * 2.4 + 1.9)) * 0.3;
+        balladGlow.scale.setScalar(1 + Math.sin(t * 2.9 + 1.2) * 0.1);
+        balladSprite.position.y = 2.35 + Math.sin(t * 1.6 + 2.2) * 0.08;
+      },
+    });
 
     rockBtn.userData.type = 'rock';
     rockBtn.userData.label = 'دکمه راک';
@@ -522,10 +587,16 @@ export function buildMetalArena(scene, rnd = Math.random) {
     baseY,
     guitar: guitarObj,
     rockBtn,
+    balladBtn,
+    band,
     interactives,
     press() {
       if (!rockBtn) return;
       rockBtn.userData.pressT = 1;
+    },
+    pressBallad() {
+      if (!balladBtn) return;
+      balladBtn.userData.pressT = 1;
     },
     center: new THREE.Vector3(STAGE.x, baseY, STAGE.z),
     fires,
