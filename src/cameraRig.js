@@ -24,7 +24,10 @@ export class CameraRig {
     this.currentPos = new THREE.Vector3();
     this.firstFrame = true;
     this.orbitTimeout = 0;
-    this.autoFollow = true;
+    // Auto-follow used to rotate the camera behind the panda while walking.
+    // Walking backwards made it whip 180°, which felt like inverted controls.
+    // The camera now stays exactly where the player leaves it.
+    this.autoFollow = false;
   }
 
   update(dt, input, playerVelocity) {
@@ -45,18 +48,9 @@ export class CameraRig {
     if (input.keys.has('q')) this.yaw += dt * 1.6;
     if (input.keys.has('e')) this.yaw -= dt * 1.6;
 
-    // shift camera behind movement when moving (gentle auto-align)
-    if (this.autoFollow && this.orbitTimeout <= 0) {
-      const vx = playerVelocity.x;
-      const vz = playerVelocity.z;
-      const sp = Math.hypot(vx, vz);
-      if (sp > 1.5) {
-        const moveYaw = Math.atan2(vx, vz);
-        // camera yaw should match the movement heading (camera looks along +forward)
-        let diff = ((moveYaw - this.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-        this.yaw += diff * Math.min(1, dt * 0.9);
-      }
-    }
+    // No auto-rotation at all. The camera stays exactly where the player
+    // leaves it — that is the only way "up" always means "forward" and
+    // "down" always means "back toward the screen", from any angle.
 
     const focusY = this.target.y + 1.35;
     const focus = new THREE.Vector3(this.target.x, focusY, this.target.z);

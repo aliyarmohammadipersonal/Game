@@ -42,11 +42,14 @@ export class Player {
     const sprint = !!input.sprint;
     const speed = (sprint ? SPRINT_SPEED : WALK_SPEED) * (this.isSitting ? 0.45 : 1);
 
-    // Convert input to world direction relative to camera yaw
+    // Convert joystick input to world direction, in the camera's ground basis.
+    //   camera forward (look direction) = (sin yaw, 0, cos yaw)
+    //   camera screen-right             = cross(forward, up) = (-cos yaw, 0, sin yaw)
+    // Getting this sign wrong mirror-swaps left/right — hence the old bug.
     const sin = Math.sin(cameraYaw);
     const cos = Math.cos(cameraYaw);
-    let wx = move.x * cos + move.y * sin;
-    let wz = -move.x * sin + move.y * cos;
+    let wx = move.y * sin - move.x * cos;
+    let wz = move.y * cos + move.x * sin;
     const mag = Math.hypot(wx, wz);
     if (mag > 1) {
       wx /= mag;

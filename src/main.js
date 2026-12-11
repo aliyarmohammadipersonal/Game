@@ -221,6 +221,14 @@ $('startBtn').onclick = () => {
   toggleOverlay('intro', false);
   $('hud').classList.remove('hidden');
   started = true;
+
+  // Park the camera behind the panda facing its travel direction, so
+  // "up" on the joystick always means "into the screen" from the start.
+  // camera sits at focus + (-sin(yaw), -cos(yaw)) * d, so yaw must equal facing.
+  rig.yaw = player.facing;
+  rig.pitch = 0.34;
+  rig.desiredDistance = 8.5;
+  rig.firstFrame = true;
   startMusic();
   showToast('خوش اومدی الهام! 🐼💖');
   spawnBurst(new THREE.Vector3(player.pos.x, player.pos.y + 1.6, player.pos.z), 0xff8fab, 40, 4);
@@ -264,8 +272,10 @@ $('menuReset').onclick = () => {
   showToast('دوباره از میدان تولد شروع کن! 🎂');
   player.pos.set(world.spawn.x, 0.35, world.spawn.z);
   player.vel.set(0, 0, 0);
-  rig.yaw = Math.PI;
+  player.facing = Math.PI;
+  rig.yaw = player.facing;
   rig.pitch = 0.34;
+  rig.desiredDistance = 8.5;
   rig.firstFrame = true;
 };
 
@@ -419,7 +429,7 @@ function animate() {
   }
 
   // camera (slow cinematic orbit while the intro is up)
-  if (!started) rig.yaw += dt * 0.16;
+  if (!started) rig.yaw += dt * 0.1;
   rig.update(dt, input, player.vel);
 
   // world + panda friend
