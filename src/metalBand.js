@@ -520,15 +520,29 @@ export function buildBand(scene) {
 
   /* ---------------- animation ---------------- */
   let t = 0;
+  // externally supplied 0..1 energy for 'live' mode (real song playing)
+  let liveEnergy = 0;
+  let liveBeat = 0;
 
   function update(dt, time) {
     t = time;
     for (const m of members) {
       const { rig, mode, phase } = m;
       const playing = mode !== 'idle';
+      const live = mode === 'live';
 
       // ---- head bang / sway ----
-      if (mode === 'thrash') {
+      if (live) {
+        // follow the actual song: energy drives amplitude, onsets drive timing
+        const amp = 0.12 + liveEnergy * 0.5;
+        const speed = 7.5 + liveEnergy * 5;
+        const bang = Math.sin(time * speed + phase);
+        rig.headPivot.rotation.x = bang * amp;
+        rig.headPivot.rotation.z = Math.sin(time * 3.1 + phase) * 0.08;
+        rig.group.rotation.x = bang * 0.03;
+        rig.group.position.y = Math.abs(bang) * 0.03 * liveEnergy;
+        m.strum = Math.sin(time * speed * 2.1 + phase);
+      } else if (mode === 'thrash') {
         const speed = 9.5;
         const bang = Math.sin(time * speed + phase);
         rig.headPivot.rotation.x = bang * 0.52;
@@ -553,7 +567,8 @@ export function buildBand(scene) {
       // ---- arms ----
       if (m.sticks) {
         // drummer: alternating stick hits
-        const hit = mode === 'thrash' ? 12 : mode === 'ballad' ? 3.2 : 1.6;
+        const hit = live ? 6 + liveEnergy * 10
+          : mode === 'thrash' ? 12 : mode === 'ballad' ? 3.2 : 1.6;
         const a = Math.sin(time * hit + phase);
         const b = Math.sin(time * hit + phase + Math.PI);
         rig.armPivots[0].rotation.x = -1.05 + Math.max(0, a) * 0.75;
@@ -562,8 +577,10 @@ export function buildBand(scene) {
         rig.armPivots[1].rotation.z = -0.42;
       } else if (m.guitar) {
         // fretting hand holds the neck, strumming hand moves
-        const strumAmp = mode === 'thrash' ? 0.5 : mode === 'ballad' ? 0.16 : 0.08;
-        const strumSpeed = mode === 'thrash' ? 11 : mode === 'ballad' ? 2.6 : 1.4;
+        const strumAmp = live ? 0.1 + liveEnergy * 0.45
+          : mode === 'thrash' ? 0.5 : mode === 'ballad' ? 0.16 : 0.08;
+        const strumSpeed = live ? 4 + liveEnergy * 12
+          : mode === 'thrash' ? 11 : mode === 'ballad' ? 2.6 : 1.4;
         rig.armPivots[0].rotation.x = mode === 'thrash' ? -1.0 + Math.sin(time * 3 + phase) * 0.08 : -0.95;
         rig.armPivots[0].rotation.z = 0.55;
         rig.armPivots[1].rotation.x = -0.95 + Math.sin(time * strumSpeed + phase) * strumAmp;
@@ -578,8 +595,8 @@ export function buildBand(scene) {
       }
 
       // ---- legs: small bounce while thrashing ----
-      if (mode === 'thrash') {
-        const bounce = Math.abs(Math.sin(time * 4.7 + phase)) * 0.08;
+      if (mode === 'thrash' || live) {
+        const bounce = Math.abs(Math.sin(time * (live ? 4 + liveEnergy * 4 : 4.7) + phase)) * (live ? 0.05 + liveEnergy * 0.05 : 0.08);
         rig.legPivots[0].rotation.x = bounce;
         rig.legPivots[1].rotation.x = -bounce * 0.6;
       } else {
@@ -595,6 +612,10 @@ export function buildBand(scene) {
     update,
     setMode(mode) {
       for (const m of members) m.mode = mode;
+    },
+    /** Feed the live song's energy (0..1) so the band performs to it. */
+    setEnergy(e) {
+      liveEnergy = Math.max(0, Math.min(1, e || 0));
     },
     getMode() {
       return members[0]?.mode ?? 'idle';

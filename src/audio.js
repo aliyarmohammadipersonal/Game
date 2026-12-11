@@ -581,6 +581,11 @@ export function setMusicEnabled(on) {
 
 export const isMusicOn = () => musicOn;
 
+// expose the graph so the "drop your own song" player can share it
+export function getAudioGraph() {
+  return ctx ? { ctx, master } : null;
+}
+
 // ---------------------------------------------------------------- ambience
 let ambienceStarted = false;
 let birdTimer = null;
