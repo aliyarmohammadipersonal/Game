@@ -12,6 +12,7 @@ class FakeParam {
   setValueAtTime(v, t) { this.events.push(['set', v, t]); this.value = v; return this; }
   exponentialRampToValueAtTime(v, t) { this.events.push(['exp', v, t]); return this; }
   linearRampToValueAtTime(v, t) { this.events.push(['lin', v, t]); return this; }
+  setTargetAtTime(v, t, tc) { this.events.push(['target', v, t, tc]); this.value = v; return this; }
   cancelScheduledValues(t) { return this; }
 }
 class FakeNode {

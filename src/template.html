@@ -71,6 +71,13 @@
           </div>
         </div>
         <div class="hud-bar"><div class="hud-fill" id="scoreFill"></div></div>
+        <div class="hud-row hud-secret">
+          <span class="hud-icon">🔍</span>
+          <div class="hud-text">
+            <b id="secretCount">۰/۷</b>
+            <small>چیزهای پنهان</small>
+          </div>
+        </div>
       </div>
       <div class="hud-right">
         <button class="icon-btn ui-block" id="soundBtn" title="صدا">🔊</button>
@@ -170,10 +177,40 @@
       <h2>🐼 منو</h2>
       <button class="menu-item" id="menuMap">🗺️ نقشه جزیره</button>
       <button class="menu-item" id="menuMusic">🎵 موسیقی</button>
+      <button class="menu-item" id="menuSound">🔊 تنظیم صدای بازی</button>
       <button class="menu-item" id="menuTrack">🎧 آهنگ خودت رو بذار</button>
       <button class="menu-item" id="menuAlbum">🏆 آلبوم و جایزه‌ها</button>
       <button class="menu-item" id="menuReset">🔄 از اول شروع کن</button>
       <button class="menu-item close" id="menuClose">بستن</button>
+    </div>
+  </div>
+
+
+  <!-- sound settings -->
+  <div id="soundModal" class="overlay hidden">
+    <div class="menu-card ui-block">
+      <h2>🔊 صدا</h2>
+      <p class="sound-sub">اگه چیزی رو مخ بود، همون‌جا کمش کن</p>
+
+      <div class="sound-row">
+        <label for="volMusic">🎵 موسیقی</label>
+        <input id="volMusic" class="vol" type="range" min="0" max="100" value="38">
+        <span class="vol-val" id="volMusicVal">۳۸٪</span>
+      </div>
+      <div class="sound-row">
+        <label for="volSfx">🔔 افکت‌ها</label>
+        <input id="volSfx" class="vol" type="range" min="0" max="100" value="70">
+        <span class="vol-val" id="volSfxVal">۷۰٪</span>
+      </div>
+      <div class="sound-row">
+        <label for="volAmb">🐦 صدای محیط</label>
+        <input id="volAmb" class="vol" type="range" min="0" max="100" value="90">
+        <span class="vol-val" id="volAmbVal">۹۰٪</span>
+      </div>
+
+      <button class="menu-item" id="muteToggle">🔇 قطع کامل صدا</button>
+      <p class="sound-note">شهاب‌سنگ‌ها دیگه صدا ندارن — فقط وقتی یکیشون رو بگیری صدا می‌ده.</p>
+      <button class="menu-item close" id="soundClose">بستن</button>
     </div>
   </div>
 

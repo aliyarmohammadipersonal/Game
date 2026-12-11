@@ -13,6 +13,33 @@ let reverbNet = null;   // { delay1, delay2, fb1, fb2 } — flushed when music s
 let musicOn = false;
 let schedulerId = null;
 
+/* ------------------------------------------------------------------
+   MIX
+   Everything used to arrive on one sfxBus at nearly the same level, so a
+   firework, a footstep and a shooting star all fought for the same space
+   and the loudest thing won. Three sub-buses now sit under sfxBus:
+
+     ui    — menu clicks, toasts, collect pops
+     world — footsteps, jumps, landings, petals
+     event — rare, loud, "that was a moment" sounds
+
+   Volumes are defaults a player can change from the menu.
+   ------------------------------------------------------------------ */
+let uiBus = null;
+let worldBus = null;
+let eventBus = null;
+let ambienceBus = null;
+
+const mix = {
+  // The old pop loop faded in to 0.42 on a 0.8 master = 0.34 effective.
+  // 0.38 here keeps it under that: the music is now a bed, not the show,
+  // and the sliders let anyone take it further down.
+  music: 0.38,
+  sfx: 0.7,
+  ambience: 0.9,
+  muted: false,
+};
+
 // ---------------------------------------------------------------- setup
 export function initAudio() {
   if (ctx) return ctx;
@@ -53,6 +80,23 @@ export function initAudio() {
   sfxBus = ctx.createGain();
   sfxBus.gain.value = 0.9;
   sfxBus.connect(comp);
+
+  // sub-buses so one category can never drown another
+  uiBus = ctx.createGain();
+  uiBus.gain.value = 0.7;
+  uiBus.connect(sfxBus);
+
+  worldBus = ctx.createGain();
+  worldBus.gain.value = 0.55;
+  worldBus.connect(sfxBus);
+
+  eventBus = ctx.createGain();
+  eventBus.gain.value = 0.85;
+  eventBus.connect(sfxBus);
+
+  ambienceBus = ctx.createGain();
+  ambienceBus.gain.value = 0.9;
+  ambienceBus.connect(comp);
 
   musicBus = ctx.createGain();
   musicBus.gain.value = 0.0; // faded in by startMusic()
@@ -174,6 +218,93 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 
 const now = () => ctx.currentTime;
 
+/** Resolve a bus name to a node, falling back to the plain sfx bus. */
+function busThrough(name) {
+  if (name === 'ambience' && ambienceBus) return ambienceBus;
+  if (name === 'world' && worldBus) return worldBus;
+  if (name === 'event' && eventBus) return eventBus;
+  if (name === 'ui' && uiBus) return uiBus;
+  return sfxBus;
+}
+
+/* ------------------------------------------------------------------
+   RATE LIMITING
+   The shower spawns a star roughly three times a second, and every spawn
+   used to fire a four-note sparkle into the reverb. Even at a low gain
+   that is a permanent shimmer over the whole mix: the "annoying" sound.
+   Any effect that can repeat now goes through `limited()`, which keeps a
+   minimum gap per key. Silently dropping a repeat is far less annoying
+   than hearing it.
+   ------------------------------------------------------------------ */
+const lastPlayed = new Map();
+
+function limited(key, gapMs) {
+  const t = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  const last = lastPlayed.get(key) ?? -Infinity;
+  if (t - last < gapMs) return false;
+  lastPlayed.set(key, t);
+  return true;
+}
+
+/** Clear the rate limiter (used by tests and by a full reset). */
+export function resetSfxLimiter() {
+  lastPlayed.clear();
+}
+
+// ---------------------------------------------------------------- volume
+/**
+ * Master volume controls.
+ *   setVolume('music'|'sfx', 0..1)
+ *   setMuted(true)   — hard silence, everything at once
+ * Muting is separate from the volumes so unmuting restores what you had.
+ */
+export function setVolume(which, value) {
+  const v = Math.max(0, Math.min(1, Number(value) || 0));
+  if (which === 'music') mix.music = v;
+  else if (which === 'sfx') mix.sfx = v;
+  else if (which === 'ambience') mix.ambience = v;
+  else return;
+  applyVolumes();
+  // a running track needs its own bus moved too
+  if (which === 'music') applyMusicVolume();
+}
+
+export function getVolume(which) {
+  return mix[which] ?? 0;
+}
+
+export function setMuted(on) {
+  mix.muted = !!on;
+  applyVolumes();
+  applyMusicVolume();
+}
+
+export const isMuted = () => mix.muted;
+
+function applyVolumes() {
+  if (!ctx) return;
+  const t = now();
+  // SFX: the sub-buses carry the balance, sfxBus carries the master knee
+  if (sfxBus) sfxBus.gain.setTargetAtTime(mix.muted ? 0.0001 : 0.9 * mix.sfx, t, 0.04);
+  if (uiBus) uiBus.gain.setTargetAtTime(mix.muted ? 0.0001 : 0.7, t, 0.04);
+  if (worldBus) worldBus.gain.setTargetAtTime(mix.muted ? 0.0001 : 0.55, t, 0.04);
+  if (eventBus) eventBus.gain.setTargetAtTime(mix.muted ? 0.0001 : 0.85, t, 0.04);
+}
+
+/** Music bus level, taking mute into account. */
+function applyMusicVolume() {
+  if (!ctx) return;
+  const t = now();
+  if (musicBus) {
+    const target = mix.muted ? 0.0001 : musicOn ? mix.music : 0.0001;
+    musicBus.gain.setTargetAtTime(target, t, 0.15);
+  }
+  // stage songs ride their own buses, so they need steering too
+  if (metalBus) metalBus.gain.setTargetAtTime(mix.muted ? 0.0001 : 0.62 * mix.music, t, 0.15);
+  if (balladBus) balladBus.gain.setTargetAtTime(mix.muted ? 0.0001 : 0.72 * mix.music, t, 0.15);
+  if (ambienceBus) ambienceBus.gain.setTargetAtTime(mix.muted ? 0.0001 : 0.9 * mix.ambience, t, 0.2);
+}
+
 // ---------------------------------------------------------------- voices
 function voice({
   freq,
@@ -187,6 +318,7 @@ function voice({
   pan = 0,
   send = 0,
   slideTo = null,
+  bus = 'ui',
 }) {
   if (!ctx) return;
   const t0 = start ?? now();
@@ -211,7 +343,7 @@ function voice({
     out = p;
   }
   osc.connect(g);
-  out.connect(sfxBus);
+  out.connect(busThrough(bus));
   if (send > 0 && reverb) {
     const s = ctx.createGain();
     s.gain.value = send;
@@ -237,6 +369,7 @@ function noise({
   pan = 0,
   send = 0,
   decay = true,
+  bus = 'world',
 }) {
   if (!ctx) return;
   const t0 = start ?? now();
@@ -266,7 +399,7 @@ function noise({
     out.connect(p);
     out = p;
   }
-  out.connect(sfxBus);
+  out.connect(busThrough(bus));
   if (send > 0 && reverb) {
     const s = ctx.createGain();
     s.gain.value = send;
@@ -281,47 +414,72 @@ function noise({
 
 // ---------------------------------------------------------------- sfx
 export const SFX = {
+  /* ---------------- world: quiet, physical, played a lot ----------- */
   step() {
-    noise({ dur: 0.07, gain: 0.05, type: 'lowpass', freq: 500 + Math.random() * 200, q: 0.7 });
+    if (!limited('step', 130)) return;
+    noise({ dur: 0.06, gain: 0.035, type: 'lowpass', freq: 420 + Math.random() * 180, q: 0.7, bus: 'world' });
   },
   jump() {
     if (!ctx) return;
-    voice({ freq: 340, slideTo: 760, dur: 0.2, type: 'triangle', gain: 0.13, send: 0.1 });
-    noise({ dur: 0.08, gain: 0.04, type: 'highpass', freq: 1800 });
+    if (!limited('jump', 180)) return;
+    voice({ freq: 320, slideTo: 690, dur: 0.16, type: 'triangle', gain: 0.075, send: 0.06, bus: 'world' });
+    noise({ dur: 0.06, gain: 0.02, type: 'highpass', freq: 1900, bus: 'world' });
   },
   land() {
-    noise({ dur: 0.14, gain: 0.1, type: 'lowpass', freq: 240, q: 0.8 });
+    if (!limited('land', 160)) return;
+    noise({ dur: 0.11, gain: 0.055, type: 'lowpass', freq: 220, q: 0.8, bus: 'world' });
   },
+
+  /* ---------------- ui: short, soft, meant for feedback ------------- */
   pop() {
     if (!ctx) return;
-    voice({ freq: 720, slideTo: 1450, dur: 0.11, type: 'sine', gain: 0.16, send: 0.25 });
-    voice({ freq: 1080, dur: 0.09, type: 'sine', gain: 0.07 });
+    if (!limited('pop', 110)) return;
+    voice({ freq: 700, slideTo: 1280, dur: 0.09, type: 'sine', gain: 0.1, send: 0.12 });
+    voice({ freq: 1040, dur: 0.07, type: 'sine', gain: 0.045 });
   },
+  ui() {
+    if (!limited('ui', 90)) return;
+    voice({ freq: 820, dur: 0.05, type: 'sine', gain: 0.045 });
+  },
+  /** A petal brushing past you — the quietest cue in the game. */
+  softTick() {
+    if (!limited('softTick', 180)) return;
+    noise({ dur: 0.05, gain: 0.03, type: 'highpass', freq: 2400, q: 0.6, bus: 'ui' });
+    voice({ freq: 1568, dur: 0.06, type: 'sine', gain: 0.022 });
+  },
+
+  /* ---------------- rewards: still happy, but not a fanfare -------- */
   collect() {
     if (!ctx) return;
+    if (!limited('collect', 260)) return;
     const t = now();
-    // sparkly ascending arpeggio
-    [659.25, 783.99, 987.77, 1318.5].forEach((f, i) => {
-      voice({ freq: f, start: t + i * 0.055, dur: 0.34, type: 'triangle', gain: 0.13, send: 0.35 });
+    // two notes, not four: the old arpeggio was the most repeated sound
+    // in the game because every pickup plays it
+    [659.25, 987.77].forEach((f, i) => {
+      voice({ freq: f, start: t + i * 0.06, dur: 0.26, type: 'triangle', gain: 0.085, send: 0.2 });
     });
-    voice({ freq: 2637, start: t + 0.22, dur: 0.5, type: 'sine', gain: 0.05, send: 0.5 });
   },
   sparkle() {
     if (!ctx) return;
+    if (!limited('sparkle', 500)) return;
     const t = now();
-    [1174, 1480, 1975, 2637].forEach((f, i) => {
-      voice({ freq: f, start: t + i * 0.07, dur: 0.6, type: 'sine', gain: 0.055, send: 0.6 });
+    [1174, 1568, 2093].forEach((f, i) => {
+      voice({ freq: f, start: t + i * 0.06, dur: 0.42, type: 'sine', gain: 0.035, send: 0.35 });
     });
   },
   chime() {
     if (!ctx) return;
+    if (!limited('chime', 900)) return;
     const t = now();
-    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
-      voice({ freq: f, start: t + i * 0.1, dur: 1.3, type: 'sine', gain: 0.08, send: 0.55, pan: (i - 2) * 0.2 });
+    [523.25, 783.99, 1046.5].forEach((f, i) => {
+      voice({ freq: f, start: t + i * 0.11, dur: 1.1, type: 'sine', gain: 0.06, send: 0.45, pan: (i - 1) * 0.25 });
     });
   },
+
+  /* ---------------- event: rare, allowed to be big ----------------- */
   fanfare() {
     if (!ctx) return;
+    if (!limited('fanfare', 1400)) return;
     const t = now();
     const seq = [
       [523.25, 0.16], [659.25, 0.16], [783.99, 0.16], [1046.5, 0.5],
@@ -329,30 +487,28 @@ export const SFX = {
     ];
     let at = 0;
     seq.forEach(([f, d]) => {
-      voice({ freq: f, start: t + at, dur: d + 0.2, type: 'triangle', gain: 0.15, send: 0.35 });
-      voice({ freq: f / 2, start: t + at, dur: d + 0.2, type: 'sine', gain: 0.07 });
+      voice({ freq: f, start: t + at, dur: d + 0.2, type: 'triangle', gain: 0.12, send: 0.28, bus: 'event' });
+      voice({ freq: f / 2, start: t + at, dur: d + 0.2, type: 'sine', gain: 0.055, bus: 'event' });
       at += d;
     });
-    // shimmer on top
     [2093, 2637, 3136].forEach((f, i) =>
-      voice({ freq: f, start: t + at + i * 0.05, dur: 1.2, type: 'sine', gain: 0.05, send: 0.7 })
+      voice({ freq: f, start: t + at + i * 0.05, dur: 1.1, type: 'sine', gain: 0.035, send: 0.6, bus: 'event' })
     );
   },
   candle() {
-    noise({ dur: 0.35, gain: 0.16, type: 'bandpass', freq: 700, q: 0.5 });
-    voice({ freq: 230, slideTo: 80, dur: 0.26, type: 'sine', gain: 0.1 });
-    voice({ freq: 1240, dur: 0.7, type: 'sine', gain: 0.05, send: 0.6 });
+    if (!limited('candle', 300)) return;
+    noise({ dur: 0.3, gain: 0.11, type: 'bandpass', freq: 700, q: 0.5, bus: 'event' });
+    voice({ freq: 230, slideTo: 80, dur: 0.22, type: 'sine', gain: 0.075, bus: 'event' });
+    voice({ freq: 1240, dur: 0.55, type: 'sine', gain: 0.03, send: 0.5, bus: 'event' });
   },
-  ui() {
-    voice({ freq: 880, dur: 0.07, type: 'sine', gain: 0.07 });
-  },
-  // 🤘 metal one-shots (also usable before startMetal())
+
+  /* ---------------- metal one-shots -------------------------------- */
   powerChord(freq = 82.41) {
     initAudio();
     if (!ctx) return;
+    if (!limited('powerChord', 220)) return;
     ensureMetalBus();
     const t = now();
-    // duck the metal bus in briefly so the stab is audible over the loop
     const prev = metalBus.gain.value;
     metalBus.gain.cancelScheduledValues(t);
     metalBus.gain.setValueAtTime(Math.max(prev, 0.08), t);
@@ -360,30 +516,31 @@ export const SFX = {
     powerChordTriad(freq, t + 0.01, 0.75, 0.2, false);
     powerChordTriad(freq * 1.5, t + 0.012, 0.75, 0.12, false);
     metalKick(t + 0.01, 1.3);
-    // pick noise
     noise({ start: t, dur: 0.06, gain: 0.09, type: 'bandpass', freq: 3600, q: 2.4 });
   },
   metalStab() {
     initAudio();
     if (!ctx) return;
+    if (!limited('metalStab', 300)) return;
     ensureMetalBus();
     const t = now();
     powerChordTriad(41.2, t, 0.32, 0.16, true);
     powerChordTriad(55, t + 0.16, 0.5, 0.18, false);
     metalSnare(t + 0.02);
   },
-  // 📸 camera shutter + little "aww" chime when Naseem takes a selfie
   shutter() {
     initAudio();
     if (!ctx) return;
+    if (!limited('shutter', 700)) return;
     const t = now();
-    noise({ start: t, dur: 0.045, gain: 0.16, type: 'highpass', freq: 2600, q: 0.8 });
-    noise({ start: t + 0.06, dur: 0.05, gain: 0.1, type: 'bandpass', freq: 1800, q: 1.6 });
-    voice({ freq: 1046.5, start: t + 0.12, dur: 0.18, gain: 0.07, send: 0.35 });
+    noise({ start: t, dur: 0.045, gain: 0.13, type: 'highpass', freq: 2600, q: 0.8 });
+    noise({ start: t + 0.06, dur: 0.05, gain: 0.08, type: 'bandpass', freq: 1800, q: 1.6 });
+    voice({ freq: 1046.5, start: t + 0.12, dur: 0.18, gain: 0.055, send: 0.3 });
   },
   guitarShred() {
     initAudio();
     if (!ctx) return;
+    if (!limited('shred', 800)) return;
     ensureMetalBus();
     const t = now();
     const scale = [659.3, 784, 880, 987.8, 1174.7, 1318.5];
@@ -554,7 +711,8 @@ export function startMusic() {
   }
   musicBus.gain.cancelScheduledValues(now());
   musicBus.gain.setValueAtTime(musicBus.gain.value, now());
-  musicBus.gain.linearRampToValueAtTime(0.42, now() + 1.6);
+  const target = mix.muted ? 0.0001 : mix.music;
+  musicBus.gain.linearRampToValueAtTime(target, now() + 1.6);
 
   nextBarTime = now() + 0.15;
   barIndex = 0;
@@ -606,12 +764,14 @@ export function startAmbience() {
         start: t + i * 0.1,
         dur: 0.09,
         type: 'sine',
-        gain: 0.03,
+        gain: 0.05,
         pan: (Math.random() - 0.5) * 1.2,
         send: 0.5,
+        bus: 'ambience',
       });
     }
-    birdTimer = setTimeout(chirp, 3000 + Math.random() * 6500);
+    // sparser than before: birds every 3 s sat right on top of the mix
+    birdTimer = setTimeout(chirp, 5000 + Math.random() * 9000);
   };
   birdTimer = setTimeout(chirp, 2200);
 }
@@ -872,6 +1032,13 @@ function metalScheduler() {
   }
 }
 
+/* Both alternate modes ride the music bus, so they need the same level
+   logic as the pop loop — otherwise switching to metal ignores the
+   player's music volume entirely. */
+function musicLevel() {
+  return mix.muted ? 0.0001 : mix.music;
+}
+
 export function startMetal() {
   initAudio();
   if (!ctx) return;
@@ -882,7 +1049,7 @@ export function startMetal() {
   const t = now();
   metalBus.gain.cancelScheduledValues(t);
   metalBus.gain.setValueAtTime(Math.max(metalBus.gain.value, 0.0001), t);
-  metalBus.gain.linearRampToValueAtTime(0.34, t + 0.8);
+  metalBus.gain.linearRampToValueAtTime(Math.max(0.0001, 0.62 * musicLevel()), t + 0.8);
   metalNextBar = t + 0.12;
   metalBar = 0;
   metalScheduler();
@@ -1088,7 +1255,7 @@ export function startBallad() {
   const t = now();
   balladBus.gain.cancelScheduledValues(t);
   balladBus.gain.setValueAtTime(Math.max(balladBus.gain.value, 0.0001), t);
-  balladBus.gain.linearRampToValueAtTime(0.4, t + 1.2);
+  balladBus.gain.linearRampToValueAtTime(Math.max(0.0001, 0.72 * musicLevel()), t + 1.2);
   balladNextBar = t + 0.2;
   balladBar = 0;
   balladScheduler();

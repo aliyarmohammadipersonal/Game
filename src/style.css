@@ -797,3 +797,96 @@ body {
 }
 .album-empty { font-size: 0.68rem; color: #b3a6bc; margin: 12px 0 10px; }
 .album-empty.hidden { display: none; }
+
+/* --------------------------------------------------- sound settings */
+.sound-sub {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  font-weight: 600;
+  margin-bottom: 14px;
+  text-align: center;
+}
+
+.sound-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  direction: rtl;
+}
+
+.sound-row label {
+  flex: 0 0 92px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* big thumb so it can actually be dragged on a phone */
+.vol {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--pink) var(--fill, 55%), #f0dbe2 var(--fill, 55%));
+  outline: none;
+}
+
+.vol::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--pink);
+  box-shadow: 0 2px 6px rgba(232, 93, 122, 0.35);
+  cursor: pointer;
+}
+
+.vol::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--pink);
+  box-shadow: 0 2px 6px rgba(232, 93, 122, 0.35);
+  cursor: pointer;
+}
+
+.vol-val {
+  flex: 0 0 44px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  text-align: left;
+  direction: ltr;
+}
+
+.sound-note {
+  font-size: 0.75rem;
+  line-height: 1.7;
+  color: var(--ink-soft);
+  background: #fff7fa;
+  border-radius: 12px;
+  padding: 9px 12px;
+  margin: 4px 0 12px;
+  text-align: center;
+}
+
+#muteToggle.off {
+  background: var(--pink);
+  color: #fff;
+  border-color: var(--pink-deep);
+}
+
+/* hidden-secret counter sits under the score, quieter than it */
+.hud-secret {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px dashed rgba(232, 93, 122, 0.25);
+  opacity: 0.82;
+}
+.hud-secret .hud-icon { font-size: 1rem; }
+.hud-secret b { font-size: 0.82rem; }
+.hud-secret small { font-size: 0.62rem; }

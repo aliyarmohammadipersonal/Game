@@ -52,12 +52,14 @@ check('the colour actually moved toward the target', distAfter < distBefore,
   `${distBefore.toFixed(3)} -> ${distAfter.toFixed(3)}`);
 
 console.log('\n=== 3. THE LOOP IS DEFENSIVE ===');
+// the blend may source its colour from an event palette OR the day cycle,
+// so assert the guard exists rather than the variable name
 check('palette blending is wrapped in try/catch',
-  /try\s*\{[\s\S]{0,300}scene\.background\.lerp/.test(src));
+  /try\s*\{[\s\S]{0,600}scene\.background\.lerp\(/.test(src));
 check('background is null-guarded',
   /if \(scene\.background && scene\.background\.isColor\)/.test(src));
 check('a missing background is created on the fly',
-  /else if \(!scene\.background\)[\s\S]{0,80}scene\.background = targetSky\.clone\(\)/.test(src));
+  /else if \(!scene\.background\)[\s\S]{0,80}scene\.background = wantSky\.clone\(\)/.test(src));
 
 console.log('\n=== 4. THE RAF CHAIN CANNOT DIE ===');
 check('animate is a guarded wrapper', /function animate\(\)\s*\{\s*try\s*\{/.test(src));
