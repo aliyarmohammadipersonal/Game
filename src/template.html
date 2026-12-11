@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#ffb3c6" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>دنیای الهام 🐼🍄</title>
+<link rel="stylesheet" href="/src/style.css" />
+
+</head>
+<body>
+<div id="app">
+  <canvas id="scene"></canvas>
+
+  <!-- loading -->
+  <div id="loading">
+    <div class="loader-inner">
+      <div class="loader-panda">🐼</div>
+      <h2>دنیای الهام</h2>
+      <p id="loadingStatus">دارم جزیره رو می‌سازم...</p>
+      <div class="loader-bar"><div class="loader-fill" id="loaderFill"></div></div>
+      <div class="loader-mushrooms"><span>🍄</span><span>🍄</span><span>🍄</span></div>
+    </div>
+  </div>
+
+  <!-- intro -->
+  <div id="intro" class="overlay hidden">
+    <div class="intro-card ui-block">
+      <div class="intro-emoji">🐼🍄🎂</div>
+      <h1>دنیای الهام</h1>
+      <p class="intro-sub">یک جزیره سه‌بعدی کوچک، فقط برای تو</p>
+      <div class="intro-steps">
+        <div class="step"><span class="k">🕹️</span><div><b>حرکت</b><small>جوی‌استیک پایین سمت راست</small></div></div>
+        <div class="step"><span class="k">👆</span><div><b>دوربین</b><small>هرجای صفحه بکش</small></div></div>
+        <div class="step"><span class="k">⚡</span><div><b>پرش</b><small>دکمه پرش</small></div></div>
+        <div class="step"><span class="k">🎁</span><div><b>تعامل</b><small>دکمه دست یا نزدیک شدن</small></div></div>
+      </div>
+      <button id="startBtn" class="btn-primary">بزن بریم! ✨</button>
+      <p class="intro-foot">۵ جای دنیا رو کشف کن و ستاره‌ها رو جمع کن</p>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-card ui-block">
+        <div class="hud-row">
+          <span class="hud-icon">⭐</span>
+          <div class="hud-text">
+            <b id="scoreText">۰ / ۱۸</b>
+            <small>ستاره و قارچ جمع‌شده</small>
+          </div>
+        </div>
+        <div class="hud-bar"><div class="hud-fill" id="scoreFill"></div></div>
+      </div>
+      <div class="hud-right">
+        <button class="icon-btn ui-block" id="soundBtn" title="صدا">🔊</button>
+        <button class="icon-btn ui-block" id="helpBtn" title="راهنما">❓</button>
+      </div>
+    </div>
+
+    <div id="compass" class="ui-block">
+      <span id="compassIcon">🍄</span>
+      <div class="compass-text">
+        <b id="compassName">جنگل قارچ‌ها</b>
+        <small id="compassDist">۴۲ متر</small>
+      </div>
+    </div>
+
+    <div id="interactHint" class="hidden ui-block">
+      <span id="interactEmoji">🎁</span>
+      <span id="interactLabel">تعامل</span>
+    </div>
+
+    <div id="controls">
+      <div id="joystick" class="ui-block">
+        <div id="stick"></div>
+        <div class="joy-ring"></div>
+      </div>
+      <div class="action-buttons">
+        <button id="jumpBtn" class="rnd-btn ui-block" aria-label="پرش">⚡</button>
+        <button id="interactBtn" class="rnd-btn ui-block interact hidden" aria-label="تعامل">🤚</button>
+        <button id="sitBtn" class="rnd-btn ui-block small" aria-label="نشستن">🪑</button>
+      </div>
+    </div>
+
+    <button id="menuBtn" class="icon-btn ui-block menu-btn" title="منو">☰</button>
+  </div>
+
+  <!-- dialog -->
+  <div id="dialog" class="overlay hidden">
+    <div class="dialog-card ui-block">
+      <div class="dialog-emoji" id="dialogEmoji">🍄</div>
+      <h2 id="dialogTitle">جنگل قارچ‌ها</h2>
+      <p id="dialogText"></p>
+      <button class="btn-primary" id="dialogClose">باشه، دیدم! ✨</button>
+    </div>
+  </div>
+
+  <!-- wish modal -->
+  <div id="wishModal" class="overlay hidden">
+    <div class="wish-card ui-block">
+      <div class="wish-stars">✨⭐✨</div>
+      <h2>آرزوی تولد</h2>
+      <p>چشم‌هاتو ببند و یه آرزوی قشنگ کن...</p>
+      <div class="cake-visual">
+        <div class="candle-v"><div class="fl"></div></div>
+        <div class="candle-v"><div class="fl"></div></div>
+        <div class="candle-v"><div class="fl"></div></div>
+        <div class="cake-layer l1"></div>
+        <div class="cake-layer l2"></div>
+        <div class="cake-layer l3"></div>
+      </div>
+      <button class="btn-primary" id="blowBtn">فوت کن! 💨</button>
+      <div id="wishDone" class="hidden">
+        <div class="wish-boom">🎉🎂🐼🍄🎉</div>
+        <h3>آرزوت قبول باشه الهام!</h3>
+        <p>امیدوارم امسال پر از خنده، عشق و قارچ‌های خوشمزه باشه 🍄💖</p>
+        <button class="btn-primary" id="wishClose">دوستت دارم! 💕</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- menu -->
+  <div id="menu" class="overlay hidden">
+    <div class="menu-card ui-block">
+      <h2>🐼 منو</h2>
+      <button class="menu-item" id="menuMap">🗺️ نقشه جزیره</button>
+      <button class="menu-item" id="menuMusic">🎵 موسیقی</button>
+      <button class="menu-item" id="menuReset">🔄 از اول شروع کن</button>
+      <button class="menu-item close" id="menuClose">بستن</button>
+    </div>
+  </div>
+
+  <!-- map -->
+  <div id="mapModal" class="overlay hidden">
+    <div class="map-card ui-block">
+      <h2>🗺️ نقشه دنیای الهام</h2>
+      <div class="map-wrap">
+        <svg viewBox="-58 -58 116 116" id="mapSvg">
+          <defs>
+            <radialGradient id="islandGrad" cx="50%" cy="45%" r="60%">
+              <stop offset="0%" stop-color="#c7f0b4"/>
+              <stop offset="65%" stop-color="#9edb8a"/>
+              <stop offset="100%" stop-color="#f6e6bd"/>
+            </radialGradient>
+          </defs>
+          <circle cx="0" cy="0" r="55" fill="#8adcec" opacity="0.55"/>
+          <circle cx="0" cy="0" r="47" fill="url(#islandGrad)"/>
+          <g id="mapPlaces"></g>
+          <g id="mapPlayer"><circle cx="0" cy="18" r="2.6" fill="#ff4d6d" stroke="#fff" stroke-width="1.2"/></g>
+        </svg>
+      </div>
+      <p class="map-hint">نقطه قرمز تو هستی! 🐼</p>
+      <button class="menu-item close" id="mapClose">بستن</button>
+    </div>
+  </div>
+
+  <!-- toast -->
+  <div id="toast"></div>
+
+  <div id="rotateNotice" class="hidden">
+    <div class="rotate-inner">📱↻<p>گوشی رو افقی بگیر تا بهتر ببینی!</p></div>
+  </div>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
