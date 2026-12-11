@@ -20,29 +20,55 @@ export class SkyEvents {
     this.active = null;      // event id
     this.t = 0;
 
-    /* ---------------- meteors ---------------- */
-    this.meteorGeo = new THREE.BufferGeometry();
-    const mPos = new Float32Array(MAX_METEORS * 3);
-    const mAlpha = new Float32Array(MAX_METEORS);
-    this.meteorGeo.setAttribute('position', new THREE.BufferAttribute(mPos, 3));
-    this.meteorGeo.setAttribute('alpha', new THREE.BufferAttribute(mAlpha, 1));
+    /* ---------------- meteors ----------------
+       Real shooting stars: a bright head sprite plus a long tapered tail
+       quad, both additive. They are pooled and hidden (not just parked)
+       when dead, and the shower spawns them on a steady beat so the sky
+       is never empty — you always SEE the shower instead of waiting for
+       a hidden timer. */
+    this.meteorGroup = new THREE.Group();
+    this.meteorGroup.visible = false;
+    scene.add(this.meteorGroup);
+
     this.meteorData = [];
     for (let i = 0; i < MAX_METEORS; i++) {
-      this.meteorData.push({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, maxLife: 0 });
+      const group = new THREE.Group();
+      group.visible = false;
+
+      // bright head
+      const head = makeGlowSprite(0xfffbe8, 3.4, 1);
+      group.add(head);
+
+      // the tail: a long thin glowing quad stretched along -Y
+      const tailGeo = new THREE.PlaneGeometry(0.55, 1);
+      tailGeo.translate(0, -0.5, 0);           // pivot at the head
+      const tailMat = new THREE.MeshBasicMaterial({
+        color: 0xffe9a8,
+        transparent: true,
+        opacity: 0.8,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+      });
+      const tail = new THREE.Mesh(tailGeo, tailMat);
+      group.add(tail);
+
+      // a soft outer halo so it reads at a distance
+      const halo = makeGlowSprite(0xffd98a, 7.5, 0.35);
+      group.add(halo);
+
+      this.meteorGroup.add(group);
+      this.meteorData.push({
+        group, head, tail, halo,
+        x: 0, y: -999, z: 0, vx: 0, vy: 0, vz: 0,
+        life: 0, maxLife: 0, len: 6,
+      });
     }
-    const meteorMat = new THREE.PointsMaterial({
-      color: 0xfff2c8,
-      size: 0.55,
-      transparent: true,
-      opacity: 0.95,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      sizeAttenuation: true,
-    });
-    this.meteors = new THREE.Points(this.meteorGeo, meteorMat);
-    this.meteors.frustumCulled = false;
-    this.meteors.visible = false;
-    scene.add(this.meteors);
+
+    // a steady spawn beat, so streaks keep coming during the shower
+    this.meteorTimer = 0;
+    this.meteorInterval = 0.28;
+    this._dir = new THREE.Vector3();
 
     /* ---------------- petals ---------------- */
     this.petalGeo = new THREE.BufferGeometry();
@@ -107,13 +133,20 @@ export class SkyEvents {
   setActive(id) {
     this.active = id;
     this.t = 0;
-    this.meteors.visible = id === 'meteor';
+    this.meteorGroup.visible = id === 'meteor';
     this.petals.visible = id === 'petals';
     for (const b of this.fogBlobs) b.sprite.visible = id === 'fog';
     for (const a of this.auroras) a.mesh.visible = id === 'aurora';
 
     if (id === 'meteor') {
-      for (const m of this.meteorData) { m.life = 0; m.maxLife = 0; }
+      this.meteorTimer = 0;        // first streak appears immediately
+    }
+    // always retire every streak when switching events (or switching off)
+    for (const m of this.meteorData) {
+      m.life = 0;
+      m.maxLife = 0;
+      m.group.visible = false;
+      m.y = -999;
     }
   }
 
@@ -126,40 +159,73 @@ export class SkyEvents {
     this.t += dt;
 
     if (this.active === 'meteor') {
-      // spawn a few meteors, streak them across the sky
-      for (let i = 0; i < this.meteorData.length; i++) {
-        const m = this.meteorData[i];
-        if (m.life <= 0 && Math.random() < dt * 1.4) {
-          m.x = (Math.random() - 0.5) * 90;
-          m.y = 26 + Math.random() * 14;
-          m.z = (Math.random() - 0.5) * 90;
-          const speed = 14 + Math.random() * 10;
-          const dir = Math.random() * Math.PI * 2;
-          m.vx = Math.cos(dir) * speed * 0.5;
-          m.vy = -speed;
-          m.vz = Math.sin(dir) * speed * 0.5;
-          m.maxLife = 0.9 + Math.random() * 0.9;
-          m.life = m.maxLife;
+      // spawn on a beat (never more than the pool)
+      this.meteorTimer -= dt;
+      if (this.meteorTimer <= 0) {
+        this.meteorTimer = this.meteorInterval * (0.6 + Math.random() * 0.8);
+        const free = this.meteorData.find((m) => m.life <= 0);
+        if (free) {
+          // start high above and off to one side so the streak crosses the view
+          const side = Math.random() < 0.5 ? -1 : 1;
+          free.x = side * (18 + Math.random() * 34);
+          free.y = 30 + Math.random() * 16;
+          free.z = (Math.random() - 0.5) * 60;
+          // travel down and across, toward the island centre
+          const speed = 26 + Math.random() * 16;
+          const dirX = -side * (0.35 + Math.random() * 0.35);
+          const dirZ = (Math.random() - 0.5) * 0.5;
+          const norm = Math.hypot(dirX, -1, dirZ);
+          free.vx = (dirX / norm) * speed;
+          free.vy = (-1 / norm) * speed;
+          free.vz = (dirZ / norm) * speed;
+          free.maxLife = 1.1 + Math.random() * 0.9;
+          free.life = free.maxLife;
+          free.len = 5 + Math.random() * 9;      // tail length in world units
+          free.group.visible = true;
+          const scale = 0.75 + Math.random() * 0.7;
+          free.head.scale.setScalar(2.6 * scale);
+          free.halo.scale.setScalar(6.0 * scale);
           this.spawned = (this.spawned || 0) + 1;
-          this.onMeteor?.(m);
-        }
-        if (m.life > 0) {
-          m.life -= dt;
-          m.x += m.vx * dt;
-          m.y += m.vy * dt;
-          m.z += m.vz * dt;
+          this.onMeteor?.(free);
         }
       }
-      const pos = this.meteorGeo.attributes.position.array;
-      for (let i = 0; i < MAX_METEORS; i++) {
-        const m = this.meteorData[i];
-        pos[i * 3] = m.x;
-        pos[i * 3 + 1] = m.y;
-        pos[i * 3 + 2] = m.z;
+
+      // move every live star, and hide the dead ones properly
+      for (const m of this.meteorData) {
+        if (m.life <= 0) {
+          if (m.group.visible) m.group.visible = false;
+          continue;
+        }
+        m.life -= dt;
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+        m.z += m.vz * dt;
+        m.group.position.set(m.x, m.y, m.z);
+
+        // orient the tail along the direction of travel
+        this._dir.set(m.vx, m.vy, m.vz).normalize();
+        // point the quad's -Y at the travel direction
+        m.group.quaternion.setFromUnitVectors(
+          new THREE.Vector3(0, -1, 0),
+          this._dir.clone().negate()
+        );
+        // stretch the tail: longer + thinner as it burns
+        const burn = 1 - m.life / m.maxLife;        // 0 -> 1
+        m.tail.scale.set(1 - burn * 0.45, m.len * (0.7 + burn * 0.6), 1);
+        m.tail.material.opacity = 0.85 * (1 - burn * 0.5);
+
+        // fade out at the very end of its life, or once it hits the horizon
+        const fade = Math.min(1, m.life * 3);
+        m.head.material.opacity = 0.95 * fade;
+        m.halo.material.opacity = 0.34 * fade;
+        if (m.y < 6) m.life = 0;
+        if (m.life <= 0) {
+          m.group.visible = false;
+          // park dead streaks so their coordinates can never drift away
+          m.x = 0; m.y = -999; m.z = 0;
+          m.vx = 0; m.vy = 0; m.vz = 0;
+        }
       }
-      this.meteorGeo.attributes.position.needsUpdate = true;
-      // fade the cloud as a whole so dead meteors don't linger
-      this.meteors.material.opacity = 0.95;
     }
 
     if (this.active === 'petals') {
@@ -206,7 +272,7 @@ export class SkyEvents {
   }
 
   dispose() {
-    this.scene.remove(this.meteors, this.petals, this.glowRing);
+    this.scene.remove(this.meteorGroup, this.petals, this.glowRing);
     for (const b of this.fogBlobs) this.scene.remove(b.sprite);
     for (const a of this.auroras) this.scene.remove(a.mesh);
   }

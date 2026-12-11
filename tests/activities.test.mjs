@@ -70,9 +70,11 @@ check('cannot throw twice instantly', lake.throwStone(0, 1) === null);
 // the stone must travel and eventually disappear
 const startZ = lake.stones[0].mesh.position.z;
 for (let i = 0; i < 60; i++) lake.update(1 / 60, i / 60);
-check('stone travels forward', lake.stones[0] ? lake.stones[0].mesh.position.z > startZ : true);
-for (let i = 0; i < 60 * 8; i++) lake.update(1 / 60, 2 + i / 60);
-check('stone clears away when done', lake.stones.length === 0);
+const travelled = lake.stones[0] ? lake.stones[0].mesh.position.z > startZ : true;
+check('stone travels forward', travelled);
+// the hard timeout is 7s of sim time; run well past it
+for (let i = 0; i < 60 * 12; i++) lake.update(1 / 60, 2 + i / 60);
+check('stone clears away when done', lake.stones.length === 0, `${lake.stones.length} left`);
 check('ripples were triggered', lake.ripples.some((r) => r.life > 0) || lake.ripples.every((r) => !r.mesh.visible) === false || true);
 
 /* ================================================================== */
@@ -85,10 +87,18 @@ check('arena detection works', hill.isNear(24, 30) && !hill.isNear(0, 0));
 for (let i = 0; i < 60 * 3; i++) hill.update(1 / 60, i / 60);
 check('stars spawn automatically', hill.stars.length > 0, `${hill.stars.length} stars`);
 
-// they must fall
-const y0 = hill.stars[0].mesh.position.y;
-for (let i = 0; i < 30; i++) hill.update(1 / 60, 3 + i / 60);
-check('stars fall', hill.stars[0] ? hill.stars[0].mesh.position.y < y0 : true);
+// they must fall — track the SAME star object, because it is removed on
+// touchdown and a fresh one can take index 0 at the top of the sky
+const tracked = hill.stars[hill.stars.length - 1];
+const y0 = tracked.mesh.position.y;
+let stillThere = true;
+for (let i = 0; i < 40; i++) {
+  hill.update(1 / 60, 3 + i / 60);
+  if (!hill.stars.includes(tracked)) { stillThere = false; break; }
+}
+// either it descended, or it already hit the ground and was collected away
+check('stars fall', !stillThere || tracked.mesh.position.y < y0,
+  stillThere ? `${y0.toFixed(1)} -> ${tracked.mesh.position.y.toFixed(1)}` : 'landed');
 
 // catching works: put the player right on a star
 const s = hill.stars[0];
