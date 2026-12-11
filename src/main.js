@@ -63,6 +63,11 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.06;
 
 const scene = new THREE.Scene();
+// The renderer is opaque (alpha:false), so the scene MUST own a background.
+// Leaving it null meant scene.background.lerp() threw on the very first
+// animation frame — the requestAnimationFrame chain died and the player was
+// left staring at the CSS body colour (the "blue page").
+scene.background = new THREE.Color(0xa8d8f0);
 scene.fog = new THREE.Fog(0xffe7d6, 55, 190);
 
 const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.1, 900);
@@ -863,7 +868,7 @@ let fpsAccum = 0;
 let fpsFrames = 0;
 let qualitySteps = 0;
 
-function animate() {
+function animateFrame() {
   const dt = Math.min(clock.getDelta(), 0.05);
   time += dt;
   frameCount++;
@@ -923,14 +928,23 @@ function animate() {
   // ---- world palette blending ----
   skyLerp = Math.min(1, skyLerp + dt * 0.5);
   const k = Math.min(1, dt * 0.9);
-  scene.background.lerp(targetSky, k);
-  if (scene.fog) {
-    scene.fog.color.lerp(targetFog, k);
-    scene.fog.near += (targetNear - scene.fog.near) * k;
-    scene.fog.far += (targetFar - scene.fog.far) * k;
+  try {
+    if (scene.background && scene.background.isColor) {
+      scene.background.lerp(targetSky, k);
+    } else if (!scene.background) {
+      scene.background = targetSky.clone();
+    }
+    if (scene.fog) {
+      scene.fog.color.lerp(targetFog, k);
+      scene.fog.near += (targetNear - scene.fog.near) * k;
+      scene.fog.far += (targetFar - scene.fog.far) * k;
+    }
+    if (sun && sun.color) sun.color.lerp(targetSunTint, k);
+    skyEvents.update(dt, time, camera.position);
+  } catch (err) {
+    // cosmetic subsystem must never kill the render loop
+    console.warn('palette blend skipped:', err);
   }
-  sun.color.lerp(targetSunTint, k);
-  skyEvents.update(dt, time, camera.position);
 
   // wardrobe idle animation
   wardrobe.update(dt, time);
@@ -1067,6 +1081,23 @@ function animate() {
 
   renderer.render(scene, camera);
   requestAnimationFrame(animate);
+}
+
+/* ------------------------------------------------------------------
+   One uncaught error inside a single frame used to stop the whole game:
+   the rAF chain is only re-armed at the end of animateFrame(), so any
+   throw left the player staring at a blank canvas. This wrapper keeps
+   the loop alive no matter what, and only logs the first few failures.
+   ------------------------------------------------------------------ */
+let frameErrors = 0;
+function animate() {
+  try {
+    animateFrame();
+  } catch (err) {
+    frameErrors++;
+    if (frameErrors <= 3) console.error('frame error:', err);
+    requestAnimationFrame(animate);
+  }
 }
 
 function updateScore() {
