@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { terrainHeight, createTerrain, scatter, ISLAND_RADIUS, GROVE } from './terrain.js';
 import { createMushroom, createTree, createFlower, createGrassTuft, createRock } from './models.js';
+import { buildMetalArena } from './metalArena.js';
 import { mulberry32, makeGlowSprite, propMaterial, glowTexture } from './materials.js';
 import { mergeGeometries } from './BufferGeometryUtils.js';
 
@@ -54,6 +55,16 @@ export const LANDMARKS = [
     color: 0xffd6a5,
     radius: 5,
     blurb: 'شن‌های نرم و صدف‌های کوچک صورتی.',
+  },
+  {
+    id: 'metal',
+    name: 'باغ متال',
+    emoji: '🎸',
+    x: 24,
+    z: -30,
+    color: 0x8a2be2,
+    radius: 7,
+    blurb: 'استیج کنسرت متالیکا با قارچ‌های هدبنگر و گیتار برقی. دکمه‌ی راک را بزن تا آهنگ پخش شود! 🤘',
   },
 ];
 
@@ -546,6 +557,14 @@ export function buildWorld(scene) {
     }
   }
 
+  // ============ METAL GARDEN ============
+  const metalArena = buildMetalArena(scene, rnd);
+  updatables.push({
+    update: (dt, t) => metalArena.update(dt, t),
+  });
+  if (metalArena.guitar) interactives.push(metalArena.guitar);
+  if (metalArena.rockBtn) interactives.push(metalArena.rockBtn);
+
   // ============ COLLECTIBLES: glowing mushrooms / stars ============
   const collectSpots = [];
   scatter(18, { minR: 10, maxR: ISLAND_RADIUS - 6, seed: 101, minH: 1.5, inner: 8 }, (x, h, z) => {
@@ -881,6 +900,7 @@ export function buildWorld(scene) {
 
   return {
     terrain,
+    metalArena,
     collectibles,
     interactives,
     updatables,

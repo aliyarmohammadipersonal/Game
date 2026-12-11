@@ -239,6 +239,40 @@ export const SFX = {
   ui() {
     voice({ freq: 880, dur: 0.07, type: 'sine', gain: 0.07 });
   },
+  // 🤘 metal one-shots (also usable before startMetal())
+  powerChord(freq = 82.41) {
+    initAudio();
+    if (!ctx) return;
+    ensureMetalBus();
+    const t = now();
+    // duck the metal bus in briefly so the stab is audible over the loop
+    const prev = metalBus.gain.value;
+    metalBus.gain.cancelScheduledValues(t);
+    metalBus.gain.setValueAtTime(Math.max(prev, 0.08), t);
+    metalBus.gain.linearRampToValueAtTime(Math.max(prev, 0.34), t + 0.18);
+    powerChordTriad(freq, t + 0.01, 0.75, 0.2, false);
+    powerChordTriad(freq * 1.5, t + 0.012, 0.75, 0.12, false);
+    metalKick(t + 0.01, 1.3);
+    // pick noise
+    noise({ start: t, dur: 0.06, gain: 0.09, type: 'bandpass', freq: 3600, q: 2.4 });
+  },
+  metalStab() {
+    initAudio();
+    if (!ctx) return;
+    ensureMetalBus();
+    const t = now();
+    powerChordTriad(41.2, t, 0.32, 0.16, true);
+    powerChordTriad(55, t + 0.16, 0.5, 0.18, false);
+    metalSnare(t + 0.02);
+  },
+  guitarShred() {
+    initAudio();
+    if (!ctx) return;
+    ensureMetalBus();
+    const t = now();
+    const scale = [659.3, 784, 880, 987.8, 1174.7, 1318.5];
+    scale.forEach((f, i) => metalLead(f, t + i * 0.055, 0.09, 0.09));
+  },
 };
 
 // ---------------------------------------------------------------- music
@@ -453,3 +487,271 @@ export function stopAmbience() {
   birdTimer = null;
   ambienceStarted = false;
 }
+
+// =================================================================
+//  METAL MODE  🎸
+//  A separate 132 BPM arrangement: palm-muted distorted riff,
+//  double-kick drums, power-chord stabs and a wah-ish lead.
+//  Distortion is done with a WaveShaper so it is genuinely gritty.
+// =================================================================
+let metalOn = false;
+let metalBus = null;
+let metalShaper = null;
+let metalSchedulerId = null;
+let metalNextBar = 0;
+let metalBar = 0;
+
+const METAL_BPM = 138;
+const MB = 60 / METAL_BPM;
+
+/** Build a hard-clipping waveshaper curve (asymmetric for warmth). */
+function distortionCurve(amount = 42) {
+  const n = 2048;
+  const curve = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (i * 2) / n - 1;
+    curve[i] = ((Math.PI + amount) * x) / (Math.PI + amount * Math.abs(x));
+  }
+  return curve;
+}
+
+function ensureMetalBus() {
+  if (!ctx) return;
+  if (metalBus) return;
+  metalBus = ctx.createGain();
+  metalBus.gain.value = 0.0001;
+
+  metalShaper = ctx.createWaveShaper();
+  metalShaper.curve = distortionCurve(46);
+  metalShaper.oversample = '4x';
+
+  const post = ctx.createBiquadFilter();
+  post.type = 'lowpass';
+  post.frequency.value = 3600;
+  post.Q.value = 0.9;
+
+  const mid = ctx.createBiquadFilter();
+  mid.type = 'peaking';
+  mid.frequency.value = 800;
+  mid.gain.value = 5;
+  mid.Q.value = 1.1;
+
+  metalShaper.connect(post);
+  post.connect(mid);
+  mid.connect(metalBus);
+  metalBus.connect(master);
+
+  // a bit of the metal output also hits the reverb for the solo
+  if (reverb) {
+    const send = ctx.createGain();
+    send.gain.value = 0.22;
+    mid.connect(send);
+    send.connect(reverb);
+  }
+}
+
+/** A power chord (root + fifth + octave) through the distortion chain. */
+function powerChordTriad(freq, start, dur, gain = 0.14, muted = false) {
+  if (!ctx || !metalShaper) return;
+  const ratios = [1, 1.4983, 2];       // root, fifth, octave
+  ratios.forEach((r, i) => {
+    const o = ctx.createOscillator();
+    o.type = i === 0 ? 'sawtooth' : 'square';
+    o.frequency.value = freq * r;
+    o.detune.value = (i - 1) * 6;
+    const g = ctx.createGain();
+    const peak = muted ? gain * 0.55 : gain;
+    const len = muted ? dur * 0.42 : dur;
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.exponentialRampToValueAtTime(peak, start + (muted ? 0.004 : 0.012));
+    g.gain.setValueAtTime(peak, start + len * 0.5);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + len);
+    o.connect(g);
+    g.connect(metalShaper);
+    o.start(start);
+    o.stop(start + len + 0.02);
+  });
+}
+
+/** Lead voice: square + saw through the same chain, with vibrato. */
+function metalLead(freq, start, dur, gain = 0.1) {
+  if (!ctx || !metalShaper) return;
+  const o = ctx.createOscillator();
+  o.type = 'sawtooth';
+  o.frequency.value = freq;
+  // vibrato
+  const lfo = ctx.createOscillator();
+  const lfoGain = ctx.createGain();
+  lfo.frequency.value = 5.6;
+  lfoGain.gain.value = 5.5;
+  lfo.connect(lfoGain);
+  lfoGain.connect(o.detune);
+  lfo.start(start);
+  lfo.stop(start + dur + 0.05);
+
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, start);
+  g.gain.exponentialRampToValueAtTime(gain, start + 0.02);
+  g.gain.setValueAtTime(gain * 0.8, start + dur * 0.65);
+  g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+  o.connect(g);
+  g.connect(metalShaper);
+  o.start(start);
+  o.stop(start + dur + 0.02);
+}
+
+function metalKick(t, hard = 1) {
+  if (!ctx) return;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.frequency.setValueAtTime(140, t);
+  o.frequency.exponentialRampToValueAtTime(42, t + 0.11);
+  g.gain.setValueAtTime(0.42 * hard, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+  o.connect(g);
+  g.connect(metalBus);
+  o.start(t);
+  o.stop(t + 0.18);
+}
+
+function metalSnare(t) {
+  if (!ctx) return;
+  const len = Math.floor(ctx.sampleRate * 0.13);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const f = ctx.createBiquadFilter();
+  f.type = 'highpass';
+  f.frequency.value = 1400;
+  const g = ctx.createGain();
+  g.gain.value = 0.22;
+  src.connect(f);
+  f.connect(g);
+  g.connect(metalBus);
+  src.start(t);
+  // body
+  const o = ctx.createOscillator();
+  const og = ctx.createGain();
+  o.frequency.setValueAtTime(220, t);
+  o.frequency.exponentialRampToValueAtTime(120, t + 0.09);
+  og.gain.setValueAtTime(0.14, t);
+  og.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+  o.connect(og);
+  og.connect(metalBus);
+  o.start(t);
+  o.stop(t + 0.13);
+}
+
+function metalHat(t, open = false) {
+  if (!ctx) return;
+  const dur = open ? 0.13 : 0.04;
+  const len = Math.floor(ctx.sampleRate * dur);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const f = ctx.createBiquadFilter();
+  f.type = 'highpass';
+  f.frequency.value = 8000;
+  const g = ctx.createGain();
+  g.gain.value = open ? 0.075 : 0.05;
+  src.connect(f);
+  f.connect(g);
+  g.connect(metalBus);
+  src.start(t);
+}
+
+// E minor palm-muted riff, 16th grid, 4 bars (E5 E5 G5 A5 pattern feel)
+const METAL_ROOT = 82.41;   // E2
+const RIFF = [
+  // [semitone offset, length in 16ths]
+  [[0,2],[0,1],[0,1],[3,2],[0,2],[0,2],[0,2],[0,2]],
+  [[0,2],[0,1],[0,1],[5,2],[0,2],[0,2],[0,2],[0,2]],
+  [[0,2],[0,1],[0,1],[3,2],[0,2],[0,2],[5,2],[3,2]],
+  [[7,2],[7,2],[5,2],[3,2],[0,4],[0,4]],
+];
+
+// lead solo line above the riff (bar 3-4)
+const METAL_LEAD = [
+  [null,0], [null,0], [null,0], [null,0], [null,0], [null,0], [null,0], [null,0],
+  [null,0], [null,0], [null,0], [null,0], [null,0], [null,0], [null,0], [null,0],
+  [659,2],[880,2],[988,1],[880,1],[784,2],[659,2],[587,2],[494,2],
+  [880,4],[784,2],[659,2],[988,4],[880,4],
+];
+
+function metalBar_(bar, t0) {
+  const step = MB / 4;   // 16th note
+
+  // --- riff (palm muted 16ths) ---
+  const riff = RIFF[bar % RIFF.length];
+  let pos = 0;
+  for (const [semi, sixteenths] of riff) {
+    const start = t0 + pos * step;
+    const dur = sixteenths * step;
+    const f = METAL_ROOT * Math.pow(2, semi / 12);
+    // alternate muted / open for that chug-chug feel
+    powerChordTriad(f, start, dur, 0.13, semi === 0);
+    pos += sixteenths;
+  }
+
+  // --- lead melody from bar 2 onward ---
+  if (bar % 4 >= 2) {
+    const line = METAL_LEAD;
+    let p = 0;
+    for (const [freq, six] of line) {
+      if (freq) metalLead(freq, t0 + p * step, six * step * 0.92, 0.085);
+      p += six;
+    }
+  }
+
+  // --- drums: double kick on the 1 and 3, snare on 2 and 4 ---
+  for (let s = 0; s < 16; s++) {
+    const t = t0 + s * step;
+    // double kick pattern (two kicks per beat on the heavy beats)
+    if (s % 8 === 0 || s % 8 === 1 || s % 8 === 6) metalKick(t);
+    if (s === 4 || s === 12) metalSnare(t);
+    if (s % 2 === 0) metalHat(t, s === 14);
+  }
+  // crash-ish accent at the top of the phrase
+  if (bar % 4 === 0) metalHat(t0, true);
+}
+
+function metalScheduler() {
+  if (!ctx || !metalOn) return;
+  while (metalNextBar < ctx.currentTime + 0.4 + MB * 4) {
+    metalBar_(metalBar, metalNextBar);
+    metalBar++;
+    metalNextBar += MB * 4;
+  }
+}
+
+export function startMetal() {
+  initAudio();
+  if (!ctx || metalOn) return;
+  ensureMetalBus();
+  metalOn = true;
+  const t = now();
+  metalBus.gain.cancelScheduledValues(t);
+  metalBus.gain.setValueAtTime(Math.max(metalBus.gain.value, 0.0001), t);
+  metalBus.gain.linearRampToValueAtTime(0.34, t + 0.8);
+  metalNextBar = t + 0.12;
+  metalBar = 0;
+  metalScheduler();
+  metalSchedulerId = setInterval(metalScheduler, 120);
+}
+
+export function stopMetal() {
+  if (!ctx || !metalOn) return;
+  metalOn = false;
+  clearInterval(metalSchedulerId);
+  metalSchedulerId = null;
+  const t = now();
+  metalBus.gain.cancelScheduledValues(t);
+  metalBus.gain.setValueAtTime(metalBus.gain.value, t);
+  metalBus.gain.linearRampToValueAtTime(0.0001, t + 0.5);
+}
+
+export const isMetalOn = () => metalOn;

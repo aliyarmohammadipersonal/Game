@@ -8,6 +8,7 @@ export const ISLAND_RADIUS = 54;
 export const LAKE = { x: 32, z: -20, r: 8 };
 export const HILL = { x: 24, z: 30, r: 16 };
 export const GROVE = { x: -30, z: -26, r: 14 };
+export const STAGE = { x: 24, z: -30, r: 10 };   // metal concert stage
 
 /** Terrain height at world x,z. Used by gameplay + props. */
 export function terrainHeight(x, z) {
@@ -19,6 +20,8 @@ export function terrainHeight(x, z) {
   const groveHill = smoothstep(GROVE.r, 0, Math.hypot(x - GROVE.x, z - GROVE.z)) * 4.2;
   // tall starry hill
   const starryHill = smoothstep(HILL.r, 0, Math.hypot(x - HILL.x, z - HILL.z)) * 5.6;
+  // flatten a pad for the concert stage
+  const stagePad = smoothstep(STAGE.r + 3, STAGE.r - 4, Math.hypot(x - STAGE.x, z - STAGE.z));
   // flatten the starting clearing / party plaza
   const plaza = smoothstep(16, 0, Math.hypot(x, z));
   let h = base + hills + groveHill + starryHill;
@@ -29,6 +32,8 @@ export function terrainHeight(x, z) {
   h = h * (1 - lakeMask) + lakeMask * (-2.1);
 
   h = h * (1 - plaza * 0.94) + plaza * 0.35;
+  // level the stage pad at a comfortable height
+  h = h * (1 - stagePad) + stagePad * 1.6;
 
   // coastline: sink below the water outside the island
   const shore = smoothstep(ISLAND_RADIUS + 4, ISLAND_RADIUS - 16, dist);

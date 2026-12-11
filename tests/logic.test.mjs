@@ -24,7 +24,7 @@ const t0 = Date.now();
 const world = buildWorld(scene);
 check('builds in < 2s', Date.now()-t0 < 2000, `${Date.now()-t0}ms`);
 check('18 collectibles', world.collectibles.length === 18, world.collectibles.length);
-check('5 landmarks', LANDMARKS.length === 5);
+check('6 landmarks', LANDMARKS.length === 6, LANDMARKS.length);
 check('has spawn', !!world.spawn);
 check('has update fn', typeof world.update === 'function');
 

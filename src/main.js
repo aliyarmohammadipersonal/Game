@@ -3,7 +3,7 @@ import { buildWorld, LANDMARKS, makeTextTexture } from './world.js';
 import { Player } from './player.js';
 import { CameraRig } from './cameraRig.js';
 import { Input } from './input.js';
-import { initAudio, resumeAudio, SFX, setMusicEnabled, startAmbience } from './audio.js';
+import { initAudio, resumeAudio, SFX, setMusicEnabled, startAmbience, startMetal, stopMetal, isMetalOn } from './audio.js';
 import { makeGlowSprite } from './materials.js';
 import { clamp } from './noise.js';
 import { terrainHeight } from './terrain.js';
@@ -239,7 +239,12 @@ $('startBtn').onclick = () => {
 
 $('soundBtn').onclick = () => {
   musicOn = !musicOn;
-  setMusicEnabled(musicOn);
+  if (metalMode) {
+    if (musicOn) startMetal();
+    else stopMetal();
+  } else {
+    setMusicEnabled(musicOn);
+  }
   $('soundBtn').textContent = musicOn ? '🔊' : '🔇';
   showToast(musicOn ? 'موسیقی روشن شد 🎵' : 'موسیقی خاموش شد 🔇', 1400);
 };
@@ -257,7 +262,7 @@ $('helpBtn').onclick = () => {
   openDialog(
     '🐼',
     'راهنمای دنیای الهام',
-    'جوی‌استیک پایین سمت راست: حرکت • کشیدن انگشت روی صفحه: چرخش دوربین • ⚡: پرش • نزدیک جای خاص که شدی، دکمه 🤚 ظاهر می‌شه.\n\n۵ جای خاص رو پیدا کن و ستاره‌ها و قارچ‌های درخشان رو جمع کن!'
+    'جوی‌استیک پایین سمت راست: حرکت • کشیدن انگشت روی صفحه: چرخش دوربین • ⚡: پرش • نزدیک جای خاص که شدی، دکمه 🤚 ظاهر می‌شه.\n\n۶ جای خاص رو پیدا کن و ستاره‌ها و قارچ‌های درخشان رو جمع کن!\n\n🎸 توی «باغ متال» دکمهٔ قرمز 🤘 رو بزن تا آهنگ متال پخش بشه و قارچ‌ها هدبنگ کنن!'
   );
 };
 
@@ -265,7 +270,12 @@ $('menuBtn').onclick = () => toggleOverlay('menu', true);
 $('menuClose').onclick = () => toggleOverlay('menu', false);
 $('menuMusic').onclick = () => {
   musicOn = !musicOn;
-  setMusicEnabled(musicOn);
+  if (metalMode) {
+    if (musicOn) startMetal();
+    else stopMetal();
+  } else {
+    setMusicEnabled(musicOn);
+  }
   $('soundBtn').textContent = musicOn ? '🔊' : '🔇';
   showToast(musicOn ? 'موسیقی روشن شد 🎵' : 'موسیقی خاموش شد 🔇', 1400);
   toggleOverlay('menu', false);
@@ -365,14 +375,61 @@ $('wishClose').onclick = () => {
   SFX.fanfare();
 };
 
+// metal mode ---------------------------------------------------------------
+let metalMode = false;
+function toggleMetal() {
+  metalMode = !metalMode;
+  if (metalMode) {
+    startMetal();
+    stopMusicSoft();
+    world.metalArena.press();
+    const c = world.metalArena.center;
+    spawnBurst(new THREE.Vector3(c.x, c.y + 1.6, c.z), 0x8a2be2, 60, 5.2);
+    spawnBurst(new THREE.Vector3(c.x, c.y + 3.2, c.z), 0xffd93d, 30, 3.6);
+    sprites.spawn(new THREE.Vector3(c.x, c.y + 2, c.z), 'star', 8);
+    player.celebrate();
+    showToast('🤘 آهنگ متال! پاندای هدبنگر!', 2200);
+  } else {
+    stopMetal();
+    if (musicOn) setMusicEnabled(true);
+    showToast('🎵 برگشتیم به آهنگ جزیره', 1600);
+  }
+}
+function stopMusicSoft() {
+  // keep the island tune running quietly under the metal
+  setMusicEnabled(false);
+}
+
 // interactions ------------------------------------------------------------
 function interact() {
   if (!nearInteractable) return;
   const u = nearInteractable.userData;
+  if (u.type === 'rock') {
+    toggleMetal();
+    return;
+  }
+  if (u.type === 'guitar') {
+    // strum it! power chord + sparks
+    SFX.powerChord();
+    player.celebrate();
+    const gp = (nearInteractable.userData.worldPos || nearInteractable.position).clone();
+    spawnBurst(gp, 0x8a2be2, 30, 3.2);
+    spawnBurst(gp, 0xffd93d, 16, 2.4);
+    sprites.spawn(gp, 'star', 5);
+    showToast('🎸 بوم! پاندای راک‌استار!', 1800);
+    return;
+  }
   if (u.type === 'landmark') {
     const lm = u.landmark;
     openDialog(lm.emoji, lm.name, lm.blurb);
-    SFX.chime();
+    if (lm.id === 'metal') {
+      SFX.powerChord();
+      spawnBurst(new THREE.Vector3(lm.x, 2.5, lm.z), 0x8a2be2, 40, 4.2);
+      player.celebrate();
+      showToast('🤘 به باغ متال خوش اومدی الهام!', 2400);
+    } else {
+      SFX.chime();
+    }
     const baseY = nearInteractable.position.y || 2;
     spawnBurst(new THREE.Vector3(lm.x, baseY + 2.6, lm.z), lm.color, 30, 3.4);
     if (!lm.seen) {
@@ -526,6 +583,12 @@ function animate() {
       if (best.userData.type === 'cake') {
         $('interactEmoji').textContent = '🎂';
         $('interactLabel').textContent = 'کیک تولد';
+      } else if (best.userData.type === 'rock') {
+        $('interactEmoji').textContent = '🤘';
+        $('interactLabel').textContent = isMetalOn() ? 'خاموش کردن راک' : 'روشن کردن راک';
+      } else if (best.userData.type === 'guitar') {
+        $('interactEmoji').textContent = '🎸';
+        $('interactLabel').textContent = 'گیتار برقی';
       } else {
         $('interactEmoji').textContent = best.userData.landmark.emoji;
         $('interactLabel').textContent = best.userData.landmark.name;
