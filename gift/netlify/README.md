@@ -35,7 +35,8 @@ https://clever-panda-a1b2c3.netlify.app
 
 ## اگه خواستی بعداً آپدیتش کنی
 
-دوباره همون پوشه رو درگ کن — Netlify لینک رو عوض نمی‌کنه.
+توی داشبورد Netlify → **Deploys** → کادر **Drag and drop your site output folder here**.
+دوباره همون پوشه رو درگ کن — لینک عوض نمی‌شه.
 
 ---
 
