@@ -1,5 +1,5 @@
 import { build } from 'esbuild';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
 
 // 1) bundle the game logic
 await build({
@@ -33,6 +33,7 @@ html = html
   );
 
 // 4) write both the deployable dist file and the repo-root index.html
+await mkdir('dist', { recursive: true });   // dist/ is gitignored, so create it
 await writeFile('dist/index.html', html);
 await writeFile('index.html', html);
 
