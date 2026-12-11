@@ -3,125 +3,219 @@ import { mergeGeometries } from './BufferGeometryUtils.js';
 import { tint, propMaterial } from './materials.js';
 
 /** ---------- PANDA (the player character) ---------- */
+// Fully articulated: head pivot (look/blink), 2 arm pivots, 2 leg pivots.
 export function createPanda() {
   const g = new THREE.Group();
   const white = 0xffffff;
-  const black = 0x2f2b33;
+  const black = 0x2b2730;
   const pink = 0xffb3c6;
 
-  const parts = [];
+  // ---------- BODY (static core) ----------
+  const bodyParts = [];
 
-  // head
-  const head = new THREE.SphereGeometry(0.62, 16, 14);
-  head.scale(1, 0.95, 0.92);
-  head.translate(0, 1.28, 0);
-  parts.push(tint(head, white));
+  const body = new THREE.SphereGeometry(0.7, 18, 14);
+  body.scale(1, 1.05, 0.86);
+  body.translate(0, 0.72, 0);
+  bodyParts.push(tint(body, white));
+
+  // black shoulder mantle
+  const shawl = new THREE.SphereGeometry(0.72, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.52);
+  shawl.scale(1, 0.52, 0.87);
+  shawl.translate(0, 0.78, 0);
+  bodyParts.push(tint(shawl, black));
+
+  // belly patch (lighter)
+  const belly = new THREE.SphereGeometry(0.42, 14, 12);
+  belly.scale(1, 1.1, 0.45);
+  belly.translate(0, 0.62, 0.56);
+  bodyParts.push(tint(belly, 0xfffaf5));
+
+  // tail
+  const tail = new THREE.SphereGeometry(0.13, 10, 8);
+  tail.translate(0, 0.66, -0.63);
+  bodyParts.push(tint(tail, white));
+
+  const bodyMesh = new THREE.Mesh(mergeGeometries(bodyParts, false), propMaterial);
+  bodyMesh.castShadow = bodyMesh.receiveShadow = true;
+  g.add(bodyMesh);
+
+  // ---------- HEAD (pivot so it can look around & nod) ----------
+  const headPivot = new THREE.Group();
+  headPivot.position.set(0, 1.16, 0);
+  g.add(headPivot);
+
+  const headParts = [];
+  const H = (geo) => headParts.push(geo);
+
+  // skull
+  const skull = new THREE.SphereGeometry(0.63, 18, 16);
+  skull.scale(1, 0.97, 0.93);
+  skull.translate(0, 0.14, 0);
+  H(tint(skull, white));
 
   // ears
   for (const s of [-1, 1]) {
-    const ear = new THREE.SphereGeometry(0.26, 12, 10);
-    ear.translate(s * 0.46, 1.78, 0);
-    parts.push(tint(ear, black));
-    const inner = new THREE.SphereGeometry(0.12, 10, 8);
-    inner.translate(s * 0.48, 1.84, 0.1);
-    parts.push(tint(inner, pink));
+    const ear = new THREE.SphereGeometry(0.265, 14, 12);
+    ear.translate(s * 0.47, 0.63, -0.02);
+    H(tint(ear, black));
+    const innerEar = new THREE.SphereGeometry(0.125, 12, 10);
+    innerEar.scale(1, 1, 0.55);
+    innerEar.translate(s * 0.49, 0.69, 0.09);
+    H(tint(innerEar, pink));
   }
 
-  // eye patches
+  // eye patches (classic panda teardrops)
   for (const s of [-1, 1]) {
-    const patch = new THREE.SphereGeometry(0.2, 12, 10);
-    patch.scale(1, 1.25, 0.55);
-    patch.translate(s * 0.24, 1.32, 0.5);
-    parts.push(tint(patch, black));
-    const eye = new THREE.SphereGeometry(0.085, 10, 8);
-    eye.translate(s * 0.25, 1.34, 0.63);
-    parts.push(tint(eye, 0xffffff));
-    const pupil = new THREE.SphereGeometry(0.055, 8, 8);
-    pupil.translate(s * 0.25, 1.335, 0.67);
-    parts.push(tint(pupil, 0x1a1a20));
-    // blush
-    const blush = new THREE.SphereGeometry(0.1, 10, 8);
-    blush.scale(1, 0.6, 0.4);
-    blush.translate(s * 0.44, 1.12, 0.42);
-    parts.push(tint(blush, pink));
+    const patch = new THREE.SphereGeometry(0.205, 14, 12);
+    patch.scale(1, 1.28, 0.6);
+    patch.rotateZ(s * 0.22);
+    patch.translate(s * 0.245, 0.16, 0.51);
+    H(tint(patch, black));
   }
 
   // muzzle
-  const muzzle = new THREE.SphereGeometry(0.22, 12, 10);
-  muzzle.scale(1, 0.8, 0.7);
-  muzzle.translate(0, 1.13, 0.5);
-  parts.push(tint(muzzle, white));
-  const nose = new THREE.SphereGeometry(0.075, 10, 8);
-  nose.scale(1.2, 0.85, 1);
-  nose.translate(0, 1.17, 0.66);
-  parts.push(tint(nose, black));
+  const muzzle = new THREE.SphereGeometry(0.23, 14, 12);
+  muzzle.scale(1, 0.82, 0.72);
+  muzzle.translate(0, -0.06, 0.52);
+  H(tint(muzzle, 0xfffaf5));
 
-  // body
-  const body = new THREE.SphereGeometry(0.7, 16, 14);
-  body.scale(1, 1.05, 0.85);
-  body.translate(0, 0.72, 0);
-  parts.push(tint(body, white));
-  // black shawl over shoulders
-  const shawl = new THREE.SphereGeometry(0.72, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.5);
-  shawl.scale(1, 0.5, 0.86);
-  shawl.translate(0, 0.78, 0);
-  parts.push(tint(shawl, black));
+  // nose
+  const nose = new THREE.SphereGeometry(0.078, 12, 10);
+  nose.scale(1.25, 0.85, 1.05);
+  nose.translate(0, -0.02, 0.68);
+  H(tint(nose, black));
 
-  // legs
+  // smile
   for (const s of [-1, 1]) {
-    const leg = new THREE.CylinderGeometry(0.17, 0.2, 0.36, 10);
-    leg.translate(s * 0.3, 0.2, 0.02);
-    parts.push(tint(leg, black));
-    const foot = new THREE.SphereGeometry(0.2, 10, 8);
-    foot.scale(1, 0.55, 1.25);
-    foot.translate(s * 0.3, 0.06, 0.08);
-    parts.push(tint(foot, black));
+    const smile = new THREE.TorusGeometry(0.1, 0.018, 6, 12, Math.PI * 1.1);
+    smile.rotateZ(Math.PI * (s > 0 ? 0.05 : 0.95));
+    smile.rotateY(0.12 * s);
+    smile.translate(s * 0.075, -0.12, 0.63);
+    H(tint(smile, 0x9a8f96));
   }
 
-  // arms
+  // blush
+  for (const s of [-1, 1]) {
+    const blush = new THREE.SphereGeometry(0.105, 12, 10);
+    blush.scale(1, 0.62, 0.35);
+    blush.translate(s * 0.45, -0.1, 0.42);
+    H(tint(blush, pink));
+  }
+
+  // bow
+  for (const s of [-1, 1]) {
+    const loop = new THREE.SphereGeometry(0.135, 12, 10);
+    loop.scale(1.3, 1, 0.62);
+    loop.translate(s * 0.145, 0.72, 0.18);
+    H(tint(loop, 0xff7fa5));
+  }
+  const knot = new THREE.SphereGeometry(0.075, 10, 8);
+  knot.translate(0, 0.72, 0.22);
+  H(tint(knot, 0xffd23f));
+
+  const headMesh = new THREE.Mesh(mergeGeometries(headParts, false), propMaterial);
+  headMesh.castShadow = headMesh.receiveShadow = true;
+  headPivot.add(headMesh);
+
+  // eyes (separate so they can blink)
+  const eyeLids = [];
+  for (const s of [-1, 1]) {
+    const eyeGroup = new THREE.Group();
+    eyeGroup.position.set(s * 0.25, 0.19, 0.62);
+    const whiteE = new THREE.SphereGeometry(0.088, 12, 10);
+    const eyeMesh = new THREE.Mesh(tint(whiteE, 0xffffff), propMaterial);
+    eyeGroup.add(eyeMesh);
+    const pupil = new THREE.Mesh(
+      new THREE.SphereGeometry(0.058, 10, 8),
+      propMaterial.clone()
+    );
+    pupil.geometry = tint(new THREE.SphereGeometry(0.058, 10, 8), 0x1a1620);
+    pupil.position.set(0, -0.006, 0.045);
+    eyeGroup.add(pupil);
+    const glint = new THREE.Mesh(
+      new THREE.SphereGeometry(0.022, 8, 6),
+      new THREE.MeshBasicMaterial({ color: 0xffffff })
+    );
+    glint.position.set(0.022 * s, 0.03, 0.075);
+    eyeGroup.add(glint);
+    // dark lid that squashes on blink
+    const lid = new THREE.Group();
+    const lidMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.092, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.5),
+      new THREE.MeshBasicMaterial({ color: black })
+    );
+    lid.add(lidMesh);
+    lid.position.set(0, 0.02, 0);
+    lid.scale.y = 1;
+    eyeGroup.add(lid);
+    eyeLids.push(lid);
+    headPivot.add(eyeGroup);
+  }
+
+  // ---------- ARMS ----------
   const armPivots = [];
   for (const s of [-1, 1]) {
-    const armGroup = new THREE.Group();
-    armGroup.position.set(s * 0.62, 0.92, 0);
-    const arm = new THREE.CylinderGeometry(0.13, 0.15, 0.42, 10);
-    arm.rotateZ(s * 0.5);
-    arm.translate(s * 0.16, -0.16, 0);
-    const armMesh = new THREE.Mesh(tint(arm, black), propMaterial);
-    armMesh.castShadow = true;
-    armGroup.add(armMesh);
-    g.add(armGroup);
-    armPivots.push(armGroup);
+    const pivot = new THREE.Group();
+    pivot.position.set(s * 0.6, 0.9, 0);
+
+    const armParts = [];
+    const upper = new THREE.CapsuleGeometry(0.135, 0.3, 6, 10);
+    upper.rotateZ(s * 0.42);
+    upper.translate(s * 0.14, -0.2, 0);
+    armParts.push(tint(upper, black));
+    const paw = new THREE.SphereGeometry(0.155, 12, 10);
+    paw.scale(1, 0.8, 1.1);
+    paw.translate(s * 0.27, -0.42, 0.02);
+    armParts.push(tint(paw, black));
+    // pink paw pad
+    const pad = new THREE.SphereGeometry(0.07, 8, 6);
+    pad.scale(1, 0.4, 1);
+    pad.translate(s * 0.3, -0.5, 0.12);
+    armParts.push(tint(pad, pink));
+
+    const armMesh = new THREE.Mesh(mergeGeometries(armParts, false), propMaterial);
+    armMesh.castShadow = armMesh.receiveShadow = true;
+    pivot.add(armMesh);
+    g.add(pivot);
+    armPivots.push(pivot);
   }
 
-  // tail
-  const tail = new THREE.SphereGeometry(0.13, 8, 8);
-  tail.translate(0, 0.66, -0.62);
-  parts.push(tint(tail, white));
-
-  // ribbon bow on head
+  // ---------- LEGS ----------
+  const legPivots = [];
   for (const s of [-1, 1]) {
-    const loop = new THREE.SphereGeometry(0.13, 10, 8);
-    loop.scale(1.25, 1, 0.6);
-    loop.translate(s * 0.14, 1.86, 0.16);
-    parts.push(tint(loop, 0xff7fa5));
+    const pivot = new THREE.Group();
+    pivot.position.set(s * 0.29, 0.42, 0);
+
+    const legParts = [];
+    const thigh = new THREE.CapsuleGeometry(0.16, 0.2, 6, 10);
+    thigh.translate(0, -0.16, 0);
+    legParts.push(tint(thigh, black));
+    const foot = new THREE.SphereGeometry(0.195, 12, 10);
+    foot.scale(1, 0.55, 1.3);
+    foot.translate(0, -0.34, 0.06);
+    legParts.push(tint(foot, black));
+    // toe pads
+    for (let i = -1; i <= 1; i++) {
+      const toe = new THREE.SphereGeometry(0.045, 6, 5);
+      toe.scale(1, 0.4, 1);
+      toe.translate(i * 0.075, -0.36, 0.21);
+      legParts.push(tint(toe, pink));
+    }
+
+    const legMesh = new THREE.Mesh(mergeGeometries(legParts, false), propMaterial);
+    legMesh.castShadow = legMesh.receiveShadow = true;
+    pivot.add(legMesh);
+    g.add(pivot);
+    legPivots.push(pivot);
   }
-  const knot = new THREE.SphereGeometry(0.07, 8, 8);
-  knot.translate(0, 1.86, 0.2);
-  parts.push(tint(knot, 0xffd23f));
 
-  const merged = mergeGeometries(parts, false);
-  const mesh = new THREE.Mesh(merged, propMaterial);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  g.add(mesh);
-
-  // little backpack shroom buddy
+  // ---------- SHROOM BUDDY BACKPACK ----------
   const buddy = new THREE.Group();
-  const stem = new THREE.CylinderGeometry(0.08, 0.1, 0.26, 8);
-  stem.translate(0, 0.13, 0);
-  const cap = new THREE.SphereGeometry(0.24, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55);
-  cap.scale(1, 0.75, 1);
-  cap.translate(0, 0.28, 0);
+  const stem = new THREE.CylinderGeometry(0.085, 0.105, 0.27, 10);
+  stem.translate(0, 0.135, 0);
+  const cap = new THREE.SphereGeometry(0.245, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.56);
+  cap.scale(1, 0.78, 1);
+  cap.translate(0, 0.29, 0);
   const bm = new THREE.Mesh(
     mergeGeometries([tint(stem, 0xfff3e0), tint(cap, 0xff6b6b)], false),
     propMaterial
@@ -129,15 +223,18 @@ export function createPanda() {
   bm.castShadow = true;
   buddy.add(bm);
   const dots = [];
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2 + 0.4;
-    const d = new THREE.SphereGeometry(0.045, 6, 6);
-    d.translate(Math.cos(a) * 0.13, 0.34, Math.sin(a) * 0.13);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 + 0.4;
+    const rr = i % 2 ? 0.1 : 0.16;
+    const d = new THREE.SphereGeometry(0.048, 6, 6);
+    d.scale(1, 0.5, 1);
+    d.translate(Math.cos(a) * rr, 0.35 + (i % 2 ? 0.035 : 0), Math.sin(a) * rr);
     dots.push(tint(d, 0xffffff));
   }
   buddy.add(new THREE.Mesh(mergeGeometries(dots, false), propMaterial));
   buddy.position.set(0, 0.62, -0.66);
-  buddy.scale.setScalar(0.9);
+  buddy.rotation.x = -0.12;
+  buddy.scale.setScalar(0.92);
   g.add(buddy);
 
   g.traverse((o) => {
@@ -150,6 +247,10 @@ export function createPanda() {
   return {
     group: g,
     armPivots,
+    legPivots,
+    headPivot,
+    eyeLidL: eyeLids[0],
+    eyeLidR: eyeLids[1],
     buddy,
   };
 }

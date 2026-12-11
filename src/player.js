@@ -14,6 +14,10 @@ export class Player {
     const panda = createPanda();
     this.group = panda.group;
     this.armPivots = panda.armPivots;
+    this.legPivots = panda.legPivots || [];
+    this.headPivot = panda.headPivot || null;
+    this.eyeLidL = panda.eyeLidL || null;
+    this.eyeLidR = panda.eyeLidR || null;
     this.buddy = panda.buddy;
     this.pandaModel = panda;
     this.group.scale.setScalar(0.62);
@@ -31,10 +35,36 @@ export class Player {
     this.landSquash = 0;
     this.isSitting = false;
     this.sitting = 0;
+
+    // animation extras
+    this.blinkTimer = 2 + Math.random() * 3;
+    this.blinkT = 0;
+    this.earTwitch = 0;
+    this.spinTimer = 0;      // celebratory spin
+    this.happyHop = 0;
+    this.leanX = 0;
+    this.leanZ = 0;
+    this.prevSpeed = 0;
+    this.squashVel = 0;
   }
 
   get position() {
     return this.pos;
+  }
+
+  /** Trigger a celebratory spin + hop (used on collect / birthday moments). */
+  celebrate() {
+    this.spinTimer = 1.05;
+    this.happyHop = 1;
+  }
+
+  /** Little jump of excitement without leaving the ground much. */
+  hop() {
+    if (this.onGround) {
+      this.vel.y = 5.4;
+      this.onGround = false;
+      SFX.jump();
+    }
   }
 
   update(dt, input, cameraYaw, opts = {}) {
@@ -42,10 +72,7 @@ export class Player {
     const sprint = !!input.sprint;
     const speed = (sprint ? SPRINT_SPEED : WALK_SPEED) * (this.isSitting ? 0.45 : 1);
 
-    // Convert joystick input to world direction, in the camera's ground basis.
-    //   camera forward (look direction) = (sin yaw, 0, cos yaw)
-    //   camera screen-right             = cross(forward, up) = (-cos yaw, 0, sin yaw)
-    // Getting this sign wrong mirror-swaps left/right — hence the old bug.
+    // --- input → world, in the camera's ground basis ---
     const sin = Math.sin(cameraYaw);
     const cos = Math.cos(cameraYaw);
     let wx = move.y * sin - move.x * cos;
@@ -56,29 +83,27 @@ export class Player {
       wz /= mag;
     }
 
-    const airControl = this.onGround ? 1 : 0.75;
-    const targetVx = wx * speed;
-    const targetVz = wz * speed;
-    this.vel.x = damp(this.vel.x, targetVx, this.onGround ? 12 : 4.5, dt);
-    this.vel.z = damp(this.vel.z, targetVz, this.onGround ? 12 : 4.5, dt);
-    this.vel.x *= airControl > 1 ? 1 : 1;
+    const accel = this.onGround ? 11 : 4.5;
+    this.vel.x = damp(this.vel.x, wx * speed, accel, dt);
+    this.vel.z = damp(this.vel.z, wz * speed, accel, dt);
     this.vel.y -= GRAVITY * dt;
 
-    // jump
-    if (input.consumeJump() && this.onGround) {
+    // --- jump (with coyote time so it feels forgiving) ---
+    this.coyote = this.onGround ? 0.12 : Math.max(0, (this.coyote || 0) - dt);
+    if (input.consumeJump() && this.coyote > 0) {
       this.vel.y = JUMP_V;
       this.onGround = false;
+      this.coyote = 0;
       this.jumpTimer = 0.25;
+      this.squashVel = -6;   // stretch on take-off
       SFX.jump();
     }
 
-    const nextX = this.pos.x + this.vel.x * dt;
-    const nextZ = this.pos.z + this.vel.z * dt;
-
-    // Try full move, then axis-separated sliding.
-    // Water limit: panda can paddle a little but never dive under.
+    // --- horizontal collision with slope sliding ---
     const WATER_LIMIT = -0.55;
     const tryMove = (nx, nz) => isWalkable(nx, nz) && terrainHeight(nx, nz) > WATER_LIMIT;
+    const nextX = this.pos.x + this.vel.x * dt;
+    const nextZ = this.pos.z + this.vel.z * dt;
     if (tryMove(nextX, nextZ)) {
       this.pos.x = nextX;
       this.pos.z = nextZ;
@@ -93,13 +118,13 @@ export class Player {
       this.vel.z *= 0.3;
     }
 
-    // ground (never let the panda sink under the water line)
+    // --- ground ---
     const groundY = Math.max(terrainHeight(this.pos.x, this.pos.z), -0.35);
     this.pos.y += this.vel.y * dt;
-
     if (this.pos.y <= groundY) {
-      if (!this.onGround && this.vel.y < -3) {
-        this.landSquash = 1;
+      if (!this.onGround && this.vel.y < -2) {
+        this.landSquash = clamp(-this.vel.y / 12, 0.25, 1);
+        this.squashVel = this.landSquash * 8;
         if (this.vel.y < -7) SFX.land();
       }
       this.pos.y = groundY;
@@ -109,62 +134,128 @@ export class Player {
       this.onGround = false;
     }
 
-    // facing
+    // --- facing: turn toward travel direction ---
     const speed2D = Math.hypot(this.vel.x, this.vel.z);
-    if (speed2D > 0.4) {
+    if (speed2D > 0.35) {
       const targetFacing = Math.atan2(this.vel.x, this.vel.z);
-      this.facing = angleLerp(this.facing, targetFacing, Math.min(1, dt * 10));
+      this.facing = angleLerp(this.facing, targetFacing, Math.min(1, dt * 11));
     }
 
-    // animation
-    this.speedFactor = damp(this.speedFactor, Math.min(speed2D / WALK_SPEED, 1.4), 8, dt);
-    this.walkPhase += dt * speed2D * 2.2;
-    const swing = Math.sin(this.walkPhase) * 0.5 * this.speedFactor;
-    this.armPivots[0].rotation.x = swing * (this.isSitting ? 0.2 : 1);
-    this.armPivots[1].rotation.x = -swing * (this.isSitting ? 0.2 : 1);
+    // --- walk cycle ---
+    this.speedFactor = damp(this.speedFactor, Math.min(speed2D / WALK_SPEED, 1.4), 9, dt);
+    this.walkPhase += dt * (3.4 + speed2D * 1.7);
 
-    this.landSquash = Math.max(0, this.landSquash - dt * 4);
-    const squash = this.landSquash * 0.18;
-    const stretch = !this.onGround ? clamp(this.vel.y * 0.02, -0.12, 0.16) : 0;
-    this.group.scale.set(
-      0.62 * (1 + squash - stretch * 0.5),
-      0.62 * (1 - squash + stretch),
-      0.62 * (1 + squash - stretch * 0.5)
-    );
+    const swing = Math.sin(this.walkPhase);
+    const swing2 = Math.sin(this.walkPhase + Math.PI);
+    const amp = 0.85 * this.speedFactor;
 
-    // body bob
-    this.bob = Math.sin(this.walkPhase * 2) * 0.045 * this.speedFactor;
-    const idleBob = Math.sin(performance.now() * 0.002) * 0.02;
+    // arms counter-swing the legs
+    if (this.armPivots[0]) this.armPivots[0].rotation.x = swing2 * amp * 0.7;
+    if (this.armPivots[1]) this.armPivots[1].rotation.x = swing * amp * 0.7;
+    // legs
+    if (this.legPivots[0]) this.legPivots[0].rotation.x = swing * amp;
+    if (this.legPivots[1]) this.legPivots[1].rotation.x = swing2 * amp;
 
-    this.group.position.set(this.pos.x, this.pos.y + this.bob + idleBob, this.pos.z);
-    this.group.rotation.y = this.facing;
+    // in the air: tuck the legs, spread the arms
+    if (!this.onGround) {
+      const rise = clamp(this.vel.y / JUMP_V, -1, 1);
+      const tuck = 0.55;
+      if (this.legPivots[0]) this.legPivots[0].rotation.x = damp(this.legPivots[0].rotation.x, tuck, 9, dt);
+      if (this.legPivots[1]) this.legPivots[1].rotation.x = damp(this.legPivots[1].rotation.x, tuck * 0.8, 9, dt);
+      if (this.armPivots[0]) this.armPivots[0].rotation.z = damp(this.armPivots[0].rotation.z, -0.9, 8, dt);
+      if (this.armPivots[1]) this.armPivots[1].rotation.z = damp(this.armPivots[1].rotation.z, 0.9, 8, dt);
+      // slight forward lean on the way up, back on the way down
+      this.leanX = damp(this.leanX, -rise * 0.2, 6, dt);
+    } else {
+      if (this.armPivots[0]) this.armPivots[0].rotation.z = damp(this.armPivots[0].rotation.z, 0, 8, dt);
+      if (this.armPivots[1]) this.armPivots[1].rotation.z = damp(this.armPivots[1].rotation.z, 0, 8, dt);
+      this.leanX = damp(this.leanX, 0, 6, dt);
+    }
 
-    // little buddy bounce
+    // side lean when turning
+    const turnRate = (speed2D - this.prevSpeed) / Math.max(dt, 0.001);
+    this.prevSpeed = speed2D;
+    this.leanZ = damp(this.leanZ, clamp(-turnRate * 0.02, -0.25, 0.25), 5, dt);
+
+    // --- squash & stretch spring ---
+    this.squashVel += (-this.landSquash * 90 - this.squashVel * 12) * dt;
+    this.landSquash += this.squashVel * dt * 0.02;
+    if (Math.abs(this.landSquash) < 0.002) this.landSquash = 0;
+
+    const airStretch = this.onGround ? 0 : clamp(this.vel.y * 0.018, -0.14, 0.2);
+    const sq = this.landSquash;
+    const sx = 1 + sq * -0.22 - airStretch * 0.4;
+    const sy = 1 + sq * 0.24 + airStretch;
+
+    // --- celebrity spin ---
+    let spinExtra = 0;
+    if (this.spinTimer > 0) {
+      this.spinTimer -= dt;
+      const t = 1 - this.spinTimer / 1.05;          // 0 → 1
+      const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      spinExtra = eased * Math.PI * 2;               // one full turn
+    }
+
+    // --- head look-at: slightly toward the camera when idle ---
+    if (this.headPivot) {
+      const idleLook = this.speedFactor < 0.15 ? Math.sin(performance.now() * 0.0006) * 0.18 : 0;
+      this.headPivot.rotation.y = damp(this.headPivot.rotation.y, idleLook, 4, dt);
+      this.headPivot.rotation.x = damp(this.headPivot.rotation.x, this.leanX * 0.5, 5, dt);
+    }
+
+    // --- blink ---
+    this.blinkTimer -= dt;
+    if (this.blinkTimer <= 0) {
+      this.blinkT = 0.14;
+      this.blinkTimer = 2.4 + Math.random() * 4;
+    }
+    if (this.blinkT > 0) this.blinkT -= dt;
+    const lidY = this.blinkT > 0 ? 0.06 : 1;
+    if (this.eyeLidL) this.eyeLidL.scale.y = damp(this.eyeLidL.scale.y, lidY, 30, dt);
+    if (this.eyeLidR) this.eyeLidR.scale.y = damp(this.eyeLidR.scale.y, lidY, 30, dt);
+
+    // --- ear twitch ---
+    this.earTwitch = Math.max(0, this.earTwitch - dt);
+    if (Math.random() < dt * 0.25) this.earTwitch = 0.25;
+
+    // --- vertical bob & idle breathing ---
+    const walkBob = Math.abs(Math.sin(this.walkPhase)) * 0.055 * this.speedFactor;
+    const idleBreath = Math.sin(performance.now() * 0.0022) * 0.014 * (1 - this.speedFactor);
+    this.bob = walkBob + idleBreath;
+
+    this.group.position.set(this.pos.x, this.pos.y + this.bob, this.pos.z);
+    this.group.rotation.y = this.facing + spinExtra;
+    this.group.rotation.x = this.leanX;
+    this.group.rotation.z = this.leanZ;
+    this.group.scale.set(0.62 * sx, 0.62 * sy, 0.62 * sx);
+
+    // --- backpack buddy reacts to movement ---
     if (this.buddy) {
-      this.buddy.position.y = 0.62 + Math.sin(this.walkPhase * 2 + 1) * 0.04;
-      this.buddy.rotation.z = Math.sin(this.walkPhase * 2) * 0.12;
+      this.buddy.position.y = 0.62 + Math.sin(this.walkPhase * 2 + 1) * 0.05 * this.speedFactor;
+      this.buddy.rotation.z = Math.sin(this.walkPhase * 2) * 0.18 * this.speedFactor;
+      this.buddy.rotation.x = -this.leanX * 0.8;
     }
 
-    // footsteps
+    // --- footsteps ---
     if (this.onGround && speed2D > 1.2) {
       this.stepAccum += dt * speed2D;
-      if (this.stepAccum > 1.8) {
+      if (this.stepAccum > 1.6) {
         this.stepAccum = 0;
         SFX.step();
       }
     }
 
-    // sit pose blend
-    const targetSit = this.isSitting ? 1 : 0;
-    this.sitting = damp(this.sitting, targetSit, 6, dt);
+    // sit easing
+    this.sitting = damp(this.sitting, this.isSitting ? 1 : 0, 6, dt);
   }
 
   distanceTo(x, z) {
     return Math.hypot(this.pos.x - x, this.pos.z - z);
   }
 
-  /** Sneezes/waves when the player taps the panda. */
   playTapReaction() {
     this.landSquash = 0.6;
+    this.squashVel = 6;
+    this.celebrate();
   }
 }

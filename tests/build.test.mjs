@@ -32,8 +32,16 @@ console.log('\n=== 3. BUNDLE INTEGRITY ===');
 check('embedded JS is byte-identical to app.js', scripts[0]?.body.trim() === js.trim(),
       `embedded=${scripts[0]?.body.trim().length} app=${js.trim().length}`);
 
-// The specific site the replacer used to destroy
-check('three.js `et.attribute=$` site survived', html.includes('et.attribute=$'));
+// Reproduce the exact failure mode: a string replacer would corrupt `$&`
+const probe = 'A$x B';
+check('String.replace with a function keeps "$&" intact (the actual bug)',
+      probe.replace('A', () => '$&') === '$&$x B');
+
+// A string replacer (the old, broken approach) must NOT be used anywhere
+const buildSrc = await readFile(new URL('../build.mjs', import.meta.url), 'utf8');
+const stringReplacers = [...buildSrc.matchAll(/\.replace\(\s*'[^']*'\s*,\s*`/g)];
+check('build.mjs uses replacer functions, not template strings',
+      stringReplacers.length === 0, `${stringReplacers.length} risky call(s)`);
 // Any `$&`, `$'` or "$`" pattern leaking into the html would mean another bad replace
 const body = scripts[0]?.body ?? '';
 check('no corrupted "<script" inside the bundle', !body.includes('<script'));

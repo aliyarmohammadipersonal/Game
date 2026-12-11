@@ -332,3 +332,190 @@ body {
 @media (min-width: 820px) {
   .intro-card { max-width: 440px; }
 }
+
+
+/* ================================================================
+   ANIMATION POLISH
+   ================================================================ */
+
+/* --- springy overlay entrances --- */
+.overlay { animation: veilIn 0.28s ease both; }
+@keyframes veilIn { from { opacity: 0; } to { opacity: 1; } }
+
+.intro-card,
+.dialog-card,
+.wish-card,
+.menu-card,
+.map-card {
+  animation: springIn 0.52s cubic-bezier(0.16, 1.36, 0.42, 1) both;
+}
+@keyframes springIn {
+  0%   { transform: translateY(26px) scale(0.9) rotate(-1.2deg); opacity: 0; }
+  60%  { transform: translateY(-4px) scale(1.015) rotate(0.3deg); opacity: 1; }
+  100% { transform: translateY(0) scale(1) rotate(0); opacity: 1; }
+}
+
+/* --- living panda face in the loader --- */
+.loader-panda {
+  animation: pandaBounce 1.1s cubic-bezier(0.36, 0, 0.66, -0.56) infinite alternate;
+  filter: drop-shadow(0 8px 14px rgba(255, 92, 138, 0.3));
+}
+@keyframes pandaBounce {
+  from { transform: translateY(4px) rotate(-5deg) scaleY(0.97); }
+  to   { transform: translateY(-16px) rotate(5deg) scaleY(1.04); }
+}
+
+.loader-mushrooms span:nth-child(1) { animation-delay: 0s; }
+.loader-mushrooms span:nth-child(2) { animation-delay: 0.12s; }
+.loader-mushrooms span:nth-child(3) { animation-delay: 0.24s; }
+
+.loader-bar {
+  position: relative;
+  overflow: hidden;
+}
+.loader-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,0.85) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: barShine 1.5s ease-in-out infinite;
+}
+@keyframes barShine { to { transform: translateX(100%); } }
+
+/* --- the big title breathes --- */
+.intro-card h1 {
+  animation: titleGlow 3.2s ease-in-out infinite;
+  background-size: 200% auto;
+}
+@keyframes titleGlow {
+  0%, 100% { background-position: 0% center; filter: drop-shadow(0 0 0 rgba(255,92,138,0)); }
+  50%      { background-position: 100% center; filter: drop-shadow(0 3px 14px rgba(255,92,138,0.35)); }
+}
+
+.intro-emoji {
+  display: inline-block;
+  animation: emojiFloat 2.6s ease-in-out infinite;
+}
+@keyframes emojiFloat {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50%      { transform: translateY(-8px) rotate(3deg); }
+}
+
+/* --- step cards pop in one after another --- */
+.step { animation: stepPop 0.5s cubic-bezier(0.16, 1.3, 0.4, 1) both; }
+.step:nth-child(1) { animation-delay: 0.16s; }
+.step:nth-child(2) { animation-delay: 0.24s; }
+.step:nth-child(3) { animation-delay: 0.32s; }
+.step:nth-child(4) { animation-delay: 0.40s; }
+@keyframes stepPop {
+  from { transform: translateX(24px) scale(0.94); opacity: 0; }
+  to   { transform: translateX(0) scale(1); opacity: 1; }
+}
+
+/* --- CTA button: sheen sweep + pulse ring --- */
+.btn-primary {
+  position: relative;
+  overflow: hidden;
+  animation: ctaPulse 2.6s ease-in-out infinite;
+}
+@keyframes ctaPulse {
+  0%, 100% { box-shadow: 0 8px 22px rgba(255, 92, 138, 0.4); transform: scale(1); }
+  50%      { box-shadow: 0 10px 34px rgba(255, 92, 138, 0.66); transform: scale(1.022); }
+}
+.btn-primary::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,0.65), transparent);
+  transform: skewX(-18deg);
+  animation: btnSheen 2.8s ease-in-out infinite;
+}
+@keyframes btnSheen {
+  0%, 55% { left: -60%; }
+  85%, 100% { left: 120%; }
+}
+
+/* --- HUD score burst --- */
+.hud-card.pop { animation: scorePop 0.45s cubic-bezier(0.16, 1.4, 0.4, 1); }
+@keyframes scorePop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.09); }
+  100% { transform: scale(1); }
+}
+.hud-fill {
+  transition: width 0.55s cubic-bezier(0.16, 1.2, 0.4, 1);
+  background-size: 200% auto;
+  animation: barFlow 2.2s linear infinite;
+}
+@keyframes barFlow { to { background-position: 200% center; } }
+
+/* --- joystick idle breathing --- */
+#joystick { animation: joyIdle 3.4s ease-in-out infinite; }
+@keyframes joyIdle {
+  0%, 100% { box-shadow: 0 8px 24px rgba(120,60,90,0.2), inset 0 0 20px rgba(255,143,171,0.25); }
+  50%      { box-shadow: 0 10px 30px rgba(255,92,138,0.3), inset 0 0 26px rgba(255,143,171,0.4); }
+}
+#stick { transition: box-shadow 0.2s; }
+
+/* --- jump / interact buttons get a living glow --- */
+.rnd-btn { position: relative; }
+.rnd-btn::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 143, 171, 0.35);
+  animation: ringPulse 2.1s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes ringPulse {
+  0%   { transform: scale(0.9); opacity: 0.8; }
+  70%  { transform: scale(1.22); opacity: 0; }
+  100% { transform: scale(1.22); opacity: 0; }
+}
+
+/* --- interact hint floats --- */
+#interactHint { animation: hintFloat 1.9s ease-in-out infinite; }
+@keyframes hintFloat {
+  0%, 100% { transform: translate(-50%, -50%) translateY(0) scale(1); }
+  50%      { transform: translate(-50%, -50%) translateY(-8px) scale(1.05); }
+}
+
+/* --- compass slides in --- */
+#compass { animation: compassIn 0.45s cubic-bezier(0.16, 1.3, 0.4, 1) both; }
+@keyframes compassIn {
+  from { transform: translate(-50%, -14px); opacity: 0; }
+  to   { transform: translate(-50%, 0); opacity: 1; }
+}
+
+/* --- toast gets a bounce --- */
+#toast.show { animation: toastIn 0.4s cubic-bezier(0.16, 1.4, 0.4, 1); }
+@keyframes toastIn {
+  0%   { transform: translate(-50%, 14px) scale(0.9); opacity: 0; }
+  100% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+}
+
+/* --- cake flames + wish card --- */
+.wish-card { position: relative; }
+.wish-stars { animation: twinkle 1.4s ease-in-out infinite; }
+.cake-visual { animation: cakeBreathe 3s ease-in-out infinite; }
+@keyframes cakeBreathe {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.025); }
+}
+
+/* --- loading fallback --- */
+#loadFail { animation: springIn 0.4s ease both; }
+
+/* --- reduced motion: respect the OS setting --- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001s !important;
+  }
+}
