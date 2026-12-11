@@ -29,6 +29,7 @@ globalThis.AudioContext = class {
   createStereoPanner() { created++; return new FakeNode(); }
   createDelay() { created++; return new FakeNode(); }
   createDynamicsCompressor() { created++; return new FakeNode(); }
+  createWaveShaper() { created++; return new FakeNode(); }
   createBuffer(ch, len) { return { getChannelData: () => new Float32Array(len) }; }
   createBufferSource() { created++; return new FakeNode(); }
   resume() { this.state = 'running'; }
@@ -56,6 +57,20 @@ check('scheduler keeps filling the look-ahead window', created > baseTime, `+${c
 
 audio.stopMusic();
 check('stopMusic -> isMusicOn() false', !audio.isMusicOn());
+
+// --- metal mode ---
+const beforeMetal = created;
+audio.startMetal();
+check('startMetal schedules a riff', created > beforeMetal, `+${created - beforeMetal} nodes`);
+check('isMetalOn() true', audio.isMetalOn());
+audio.startMetal();     // idempotent
+audio.stopMetal();
+check('stopMetal -> isMetalOn() false', !audio.isMetalOn());
+// riff must be dense: a 4-bar phrase should create many voices
+const beforeBars = created;
+audio.startMetal();
+check('metal riff is dense (>60 voices)', created - beforeBars > 60, `${created - beforeBars} voices`);
+audio.stopMetal();
 
 // SFX should never throw
 for (const k of Object.keys(audio.SFX)) {
