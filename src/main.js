@@ -26,6 +26,12 @@ import { NaseemFriend } from './naseemFriend.js';
 import { ParticleSystem, RisingSprites, ConfettiRain, makeEmojiTexture } from './effects.js';
 
 const $ = (id) => document.getElementById(id);
+// Persian digits. Declared up here deliberately: systems below call it
+// while their modules initialise, and a `const` read before its own
+// declaration throws a ReferenceError (temporal dead zone) that kills the
+// whole module. That is exactly how the game once died on its loading
+// screen, with every unit test still green.
+const fa = (n) => (n ?? 0).toLocaleString('fa-IR');
 
 // ------------------------------------------------------------ boot watchdog
 // If anything throws (or WebGL is unavailable) the loading screen would sit
@@ -261,8 +267,6 @@ let targetFog = new THREE.Color(BASE_FOG.color);
 let targetNear = BASE_FOG.near;
 let targetFar = BASE_FOG.far;
 let targetSunTint = new THREE.Color(0xfff2d5);
-
-const fa = (n) => (n ?? 0).toLocaleString('fa-IR');
 
 let lastJumpCount = 0;
 const events = new EventEngine({
