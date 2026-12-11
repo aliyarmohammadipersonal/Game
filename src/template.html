@@ -146,8 +146,56 @@
       <h2>🐼 منو</h2>
       <button class="menu-item" id="menuMap">🗺️ نقشه جزیره</button>
       <button class="menu-item" id="menuMusic">🎵 موسیقی</button>
+      <button class="menu-item" id="menuTrack">🎧 آهنگ خودت رو بذار</button>
       <button class="menu-item" id="menuReset">🔄 از اول شروع کن</button>
       <button class="menu-item close" id="menuClose">بستن</button>
+    </div>
+  </div>
+
+  <!-- custom track player -->
+  <div id="trackModal" class="overlay hidden">
+    <div class="track-card ui-block">
+      <h2>🎧 آهنگ خودت</h2>
+      <p class="track-hint">
+        فایل آهنگت رو انتخاب کن تا روی صحنهٔ باغ متال پخش بشه و بند با ریتمش برقصه.
+        <br />
+        <small>فقط روی گوشی خودت پخش می‌شه — چیزی آپلود نمی‌شه.</small>
+      </p>
+
+      <label id="trackPick" class="track-drop" for="trackFile">
+        <span class="track-drop-icon">📁</span>
+        <span class="track-drop-text">انتخاب فایل صوتی</span>
+        <span class="track-drop-sub">mp3 · m4a · ogg · wav</span>
+      </label>
+      <input id="trackFile" type="file" accept="audio/*" hidden />
+
+      <div id="trackStatus" class="track-status hidden">
+        <div class="track-bar"><div id="trackBar"></div></div>
+        <span id="trackStatusText">در حال آماده‌سازی...</span>
+      </div>
+
+      <div id="trackLoaded" class="track-loaded hidden">
+        <div class="track-now">
+          <span class="track-note">🎵</span>
+          <div class="track-meta">
+            <b id="trackName">—</b>
+            <small id="trackInfo">—</small>
+          </div>
+        </div>
+        <div class="track-progress">
+          <div id="trackProgressFill"></div>
+        </div>
+        <div class="track-buttons">
+          <button id="trackPlay" class="track-btn primary">▶ پخش</button>
+          <button id="trackStop" class="track-btn">⏹ توقف</button>
+          <button id="trackClear" class="track-btn ghost">حذف</button>
+        </div>
+      </div>
+
+      <p class="track-legal">
+        ⚖️ آهنگ‌های کپی‌رایت‌شده رو فقط اگه مالکش هستی استفاده کن.
+      </p>
+      <button class="menu-item close" id="trackClose">بستن</button>
     </div>
   </div>
 

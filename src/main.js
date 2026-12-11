@@ -7,6 +7,8 @@ import {
   initAudio, resumeAudio, SFX, setMusicEnabled, startAmbience,
   startMetal, stopMetal, isMetalOn, startBallad, stopBallad, isBalladOn,
 } from './audio.js';
+import * as Track from './customTrack.js';
+import { getAudioGraph } from './audio.js';
 import { makeGlowSprite } from './materials.js';
 import { clamp } from './noise.js';
 import { terrainHeight } from './terrain.js';
@@ -113,6 +115,12 @@ await nextFrame();
 const world = buildWorld(scene);
 setLoading(45, 'کاشتن قارچ‌ها و درخت‌ها... 🍄');
 await nextFrame();
+
+// "drop your own song" player shares the game's audio graph
+{
+  const g = getAudioGraph();
+  if (g) Track.initTrackPlayer(g.ctx, g.master);
+}
 
 const friend = new PandaFriend(scene, { x: -12, z: 12 });
 // Elham's friend Naseem lives near the birthday plaza
@@ -282,6 +290,117 @@ $('helpBtn').onclick = () => {
 };
 
 $('menuBtn').onclick = () => toggleOverlay('menu', true);
+
+// ---------------------------------------------------------- custom track
+function openTrackModal() {
+  toggleOverlay('menu', false);
+  toggleOverlay('trackModal', true);
+  refreshTrackUI();
+}
+
+function refreshTrackUI() {
+  const loaded = Track.hasTrack();
+  $('trackPick').classList.toggle('hidden', loaded);
+  $('trackLoaded').classList.toggle('hidden', !loaded);
+  if (!loaded) return;
+  const info = Track.trackInfo();
+  $('trackName').textContent = info.name;
+  $('trackInfo').textContent = `${faTime(info.duration)} • ${info.bpm ? '~' + info.bpm + ' BPM' : 'ریتم نامشخص'}`;
+  $('trackPlay').textContent = info.playing ? '▶ در حال پخش' : '▶ پخش';
+  $('trackPlay').disabled = info.playing;
+}
+
+function faTime(sec) {
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60).toString().padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+$('menuTrack').onclick = openTrackModal;
+$('trackClose').onclick = () => {
+  toggleOverlay('trackModal', false);
+  if (Track.isTrackPlaying()) toggleOverlay('menu', false);
+};
+
+// the file picker
+$('trackFile').addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  await handleTrackFile(file);
+  e.target.value = '';
+});
+
+async function handleTrackFile(file) {
+  const status = $('trackStatus');
+  const bar = $('trackBar');
+  const txt = $('trackStatusText');
+  status.classList.remove('hidden');
+  $('trackPick').classList.add('hidden');
+  try {
+    const info = await Track.loadTrackFile(file, (p, msg) => {
+      bar.style.width = `${Math.round(p * 100)}%`;
+      txt.textContent = msg;
+    });
+    status.classList.add('hidden');
+    refreshTrackUI();
+    showToast(`🎵 «${info.name}» آماده شد! دکمهٔ پخش رو بزن`, 2600);
+    if (balladMode) toggleBallad();          // make room for the real song
+    if (metalMode) toggleMetal();
+  } catch (err) {
+    status.classList.add('hidden');
+    $('trackPick').classList.remove('hidden');
+    showToast(`⚠️ ${err.message || 'فایل باز نشد'}`, 3200);
+  }
+}
+
+// drag & drop the file onto the picker
+{
+  const drop = $('trackPick');
+  ['dragenter', 'dragover'].forEach((ev) =>
+    drop.addEventListener(ev, (e) => {
+      e.preventDefault();
+      drop.classList.add('dragover');
+    })
+  );
+  ['dragleave', 'drop'].forEach((ev) =>
+    drop.addEventListener(ev, (e) => {
+      e.preventDefault();
+      drop.classList.remove('dragover');
+    })
+  );
+  drop.addEventListener('drop', (e) => {
+    const f = e.dataTransfer?.files?.[0];
+    if (f) handleTrackFile(f);
+  });
+}
+
+$('trackPlay').onclick = () => {
+  if (!Track.hasTrack()) return;
+  if (musicOn) {
+    musicOn = false;
+    setMusicEnabled(false);
+  }
+  stopMetal();
+  stopBallad();
+  world.metalArena.band.setMode('live');
+  Track.playTrack(0);
+  refreshTrackUI();
+  showToast('🎸 بند با آهنگ خودت می‌رقصه!', 2200);
+};
+
+$('trackStop').onclick = () => {
+  Track.stopTrack(0.3);
+  world.metalArena.band.setMode('idle');
+  refreshTrackUI();
+};
+
+$('trackClear').onclick = () => {
+  Track.clearTrack();
+  world.metalArena.band.setMode('idle');
+  refreshTrackUI();
+  showToast('آهنگ حذف شد', 1600);
+};
+
 $('menuClose').onclick = () => toggleOverlay('menu', false);
 $('menuMusic').onclick = () => {
   musicOn = !musicOn;
@@ -567,6 +686,20 @@ function animate() {
 
   // world + panda friend + fx
   world.update(time, dt);
+  // ---- custom track: drive the band + stage lights from the real music ----
+  if (Track.isTrackPlaying()) {
+    const energy = Math.max(Track.currentEnergy(), Track.liveLoudness() * 1.4);
+    world.metalArena.band.setEnergy(energy);
+    world.metalArena.setEnergy?.(energy);
+    // progress bar
+    const pos = Track.trackPosition();
+    const dur = Track.trackInfo().duration || 1;
+    const fill = $('trackProgressFill');
+    if (fill) fill.style.width = `${Math.min(100, (pos / dur) * 100)}%`;
+  } else if (world.metalArena.band.getMode() === 'live') {
+    world.metalArena.band.setEnergy(0);
+  }
+
   friend.update(dt, player.pos);
   naseem.update(dt, player.pos, camera);
   particles.update(dt);

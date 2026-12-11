@@ -10,6 +10,7 @@ import { buildBand } from './metalBand.js';
  * Elham's favourite band gets a shrine. Built entirely from primitives.
  */
 export function buildMetalArena(scene, rnd = Math.random) {
+  let liveEnergy = 0;
   const root = new THREE.Group();
   const baseY = terrainHeight(STAGE.x, STAGE.z);
   root.position.set(STAGE.x, baseY, STAGE.z);
@@ -317,7 +318,9 @@ export function buildMetalArena(scene, rnd = Math.random) {
     updatables.push({
       update: (dt, t) => {
         for (const l of lights) {
-          const pulse = 0.55 + Math.abs(Math.sin(t * 2.2 + l.phase)) * 0.75;
+          // liveEnergy (from the user's own song) makes the rigs dance harder
+          const base = 0.55 + Math.abs(Math.sin(t * 2.2 + l.phase)) * 0.75;
+          const pulse = base + liveEnergy * 1.1 * (0.6 + Math.abs(Math.sin(t * 9 + l.phase)) * 0.8);
           l.bulbMat.emissiveIntensity = pulse * 2.2;
           l.halo.material.opacity = 0.3 + pulse * 0.4;
           l.halo.scale.setScalar(1.3 + pulse * 0.55);
@@ -593,6 +596,9 @@ export function buildMetalArena(scene, rnd = Math.random) {
     press() {
       if (!rockBtn) return;
       rockBtn.userData.pressT = 1;
+    },
+    setEnergy(e) {
+      liveEnergy = Math.max(0, Math.min(1.4, e || 0));
     },
     pressBallad() {
       if (!balladBtn) return;
