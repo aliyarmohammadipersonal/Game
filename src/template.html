@@ -8,6 +8,19 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <title>دنیای الهام 🐼🍄</title>
 <link rel="stylesheet" href="/src/style.css" />
+<style>
+  /* inline safety styles: must work even if the main css fails */
+  #loadFail { margin-top: 18px; }
+  #loadFail .lf-msg { color: #a05070; font-weight: 700; font-size: .9rem; line-height: 1.8; }
+  #loadFail .lf-msg small { color: #a08d95; font-weight: 600; font-size: .78rem; }
+  #retryBtn {
+    margin-top: 14px; font-family: inherit; font-weight: 800; font-size: 1rem;
+    color: #fff; background: linear-gradient(135deg, #ff8fab, #ff5c8a);
+    border: none; border-radius: 999px; padding: 13px 28px; cursor: pointer;
+    box-shadow: 0 8px 22px rgba(255, 92, 138, .4);
+  }
+  #retryBtn:active { transform: scale(.96); }
+</style>
 
 </head>
 <body>
@@ -22,6 +35,10 @@
       <p id="loadingStatus">دارم جزیره رو می‌سازم...</p>
       <div class="loader-bar"><div class="loader-fill" id="loaderFill"></div></div>
       <div class="loader-mushrooms"><span>🍄</span><span>🍄</span><span>🍄</span></div>
+      <div id="loadFail" class="hidden">
+        <p class="lf-msg">اوه! بازی لود نشد 😢<br><small>مرورگرت ممکنه WebGL رو پشتیبانی نکنه یا خیلی قدیمیه.</small></p>
+        <button id="retryBtn" onclick="location.reload()">🔄 دوباره امتحان کن</button>
+      </div>
     </div>
   </div>
 
