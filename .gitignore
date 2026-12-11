@@ -3,3 +3,8 @@ dist/
 app.js
 .DS_Store
 *.log
+
+# generated Netlify drop folder (index.html is a copy of the built game)
+gift/netlify/index.html
+gift/netlify-ready.zip
+netlify-site/
