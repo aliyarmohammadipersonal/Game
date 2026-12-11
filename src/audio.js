@@ -265,6 +265,15 @@ export const SFX = {
     powerChordTriad(55, t + 0.16, 0.5, 0.18, false);
     metalSnare(t + 0.02);
   },
+  // 📸 camera shutter + little "aww" chime when Naseem takes a selfie
+  shutter() {
+    initAudio();
+    if (!ctx) return;
+    const t = now();
+    noise({ start: t, dur: 0.045, gain: 0.16, type: 'highpass', freq: 2600, q: 0.8 });
+    noise({ start: t + 0.06, dur: 0.05, gain: 0.1, type: 'bandpass', freq: 1800, q: 1.6 });
+    voice({ freq: 1046.5, start: t + 0.12, dur: 0.18, gain: 0.07, send: 0.35 });
+  },
   guitarShred() {
     initAudio();
     if (!ctx) return;

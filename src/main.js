@@ -8,6 +8,7 @@ import { makeGlowSprite } from './materials.js';
 import { clamp } from './noise.js';
 import { terrainHeight } from './terrain.js';
 import { PandaFriend } from './pandaFriend.js';
+import { NaseemFriend } from './naseemFriend.js';
 import { ParticleSystem, RisingSprites, ConfettiRain } from './effects.js';
 
 const $ = (id) => document.getElementById(id);
@@ -111,6 +112,14 @@ setLoading(45, 'کاشتن قارچ‌ها و درخت‌ها... 🍄');
 await nextFrame();
 
 const friend = new PandaFriend(scene, { x: -12, z: 12 });
+// Elham's friend Naseem lives near the birthday plaza
+const naseem = new NaseemFriend(scene, { x: 4, z: 11 });
+naseem.onSelfie = () => {
+  SFX.shutter();
+  const np = naseem.headWorld();
+  spawnBurst(np, 0xffffff, 12, 1.8);
+  sprites.spawn(np, 'sparkle', 2);
+};
 
 // ---- fancy fx systems ----
 const particles = new ParticleSystem(scene, LOW_POWER ? 500 : 900);
@@ -227,7 +236,7 @@ $('startBtn').onclick = () => {
   rig.desiredDistance = 8.5;
   rig.firstFrame = true;
   startMusic();
-  showToast('خوش اومدی الهام! 🐼💖');
+  showToast('خوش اومدی الهام! 🐼💖 نسیم هم اومده!');
   const origin = new THREE.Vector3(player.pos.x, player.pos.y + 1.6, player.pos.z);
   spawnBurst(origin, 0xff8fab, 60, 5.4);
   sprites.spawn(origin, 'heart', 8);
@@ -262,7 +271,7 @@ $('helpBtn').onclick = () => {
   openDialog(
     '🐼',
     'راهنمای دنیای الهام',
-    'جوی‌استیک پایین سمت راست: حرکت • کشیدن انگشت روی صفحه: چرخش دوربین • ⚡: پرش • نزدیک جای خاص که شدی، دکمه 🤚 ظاهر می‌شه.\n\n۶ جای خاص رو پیدا کن و ستاره‌ها و قارچ‌های درخشان رو جمع کن!\n\n🎸 توی «باغ متال» دکمهٔ قرمز 🤘 رو بزن تا آهنگ متال پخش بشه و قارچ‌ها هدبنگ کنن!'
+    'جوی‌استیک پایین سمت راست: حرکت • کشیدن انگشت روی صفحه: چرخش دوربین • ⚡: پرش • نزدیک جای خاص که شدی، دکمه 🤚 ظاهر می‌شه.\n\n۶ جای خاص رو پیدا کن و ستاره‌ها و قارچ‌های درخشان رو جمع کن!\n\n🎸 توی «باغ متال» دکمهٔ قرمز 🤘 رو بزن تا آهنگ متال پخش بشه و قارچ‌ها هدبنگ کنن!\n\n👋 دوستت نسیم هم توی جزیره‌ست — نزدیک میدان تولد. برو سلامش کن!'
   );
 };
 
@@ -408,6 +417,19 @@ function interact() {
     toggleMetal();
     return;
   }
+  if (u.type === 'naseem') {
+    naseem.react();
+    SFX.chime();
+    SFX.sparkle();
+    const np = naseem.headWorld();
+    spawnBurst(np, 0xffb3c6, 30, 3.0);
+    spawnBurst(np, 0xffe08a, 14, 2.2);
+    sprites.spawn(np, 'heart', 7);
+    sprites.spawn(np, 'star', 3);
+    player.celebrate();
+    showToast(pickNaseemLine(), 2600);
+    return;
+  }
   if (u.type === 'guitar') {
     // strum it! power chord + sparks
     SFX.powerChord();
@@ -503,6 +525,7 @@ function animate() {
   // world + panda friend + fx
   world.update(time, dt);
   friend.update(dt, player.pos);
+  naseem.update(dt, player.pos, camera);
   particles.update(dt);
   sprites.update(dt);
   updateBursts(dt);
@@ -574,6 +597,12 @@ function animate() {
       };
       bestD = cakeD;
     }
+    // Naseem is also greetable
+    const naseemD = player.distanceTo(naseem.pos.x, naseem.pos.z);
+    if (naseemD < 3.4 && naseemD < bestD) {
+      best = { userData: { type: 'naseem' }, position: naseem.headWorld() };
+      bestD = naseemD;
+    }
     nearInteractable = best;
     const hintEl = $('interactHint');
     const interBtn = $('interactBtn');
@@ -589,6 +618,9 @@ function animate() {
       } else if (best.userData.type === 'guitar') {
         $('interactEmoji').textContent = '🎸';
         $('interactLabel').textContent = 'گیتار برقی';
+      } else if (best.userData.type === 'naseem') {
+        $('interactEmoji').textContent = '👋';
+        $('interactLabel').textContent = 'سلام به نسیم';
       } else {
         $('interactEmoji').textContent = best.userData.landmark.emoji;
         $('interactLabel').textContent = best.userData.landmark.name;
@@ -687,12 +719,39 @@ function handleTap(tap) {
     showToast(msgs[Math.floor(Math.random() * msgs.length)], 1600);
     return;
   }
+  // did we tap Naseem? she loves the attention
+  if (raycaster.intersectObject(naseem.group, true).length) {
+    naseem.react();
+    SFX.sparkle();
+    SFX.pop();
+    const np = naseem.headWorld();
+    spawnBurst(np, 0xffb3c6, 26, 2.6);
+    sprites.spawn(np, 'heart', 6);
+    sprites.spawn(np, 'sparkle', 3);
+    showToast(pickNaseemLine(), 2400);
+    return;
+  }
+
   // check world objects too
   const objs = [...world.collectibles, ...world.interactives];
   const worldHits = raycaster.intersectObjects(objs, true);
   if (worldHits.length) {
     SFX.pop();
   }
+}
+
+// Naseem's little lines — playful best-friend energy
+const NASEEM_LINES = [
+  'نسیم: الهام! بیا سلفی بگیریم 📸',
+  'نسیم: این جزیره از عکس‌های من قشنگ‌تره! 😍',
+  'نسیم: موهامو درست کردم؟ 💁‍♀️',
+  'نسیم: تولدت مبارک عزیزم! 🎂💖',
+  'نسیم: دیدی گفتم این هدیه فوق‌العادست؟ ✨',
+  'نسیم: قارچ‌ها رو دیدی؟ من عاشق اینم! 🍄',
+  'نسیم: بیا بریم استیج متال، اون‌جا خیلی باحاله 🤘',
+];
+function pickNaseemLine() {
+  return NASEEM_LINES[Math.floor(Math.random() * NASEEM_LINES.length)];
 }
 
 // kick off
