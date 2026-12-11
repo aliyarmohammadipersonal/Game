@@ -6,6 +6,7 @@ import { Input } from './input.js';
 import {
   initAudio, resumeAudio, SFX, setMusicEnabled, startAmbience,
   startMetal, stopMetal, isMetalOn, startBallad, stopBallad, isBalladOn,
+  setVolume, getVolume, setMuted, isMuted,
 } from './audio.js';
 import * as Track from './customTrack.js';
 import { EventEngine, QUESTS, WORLD_EVENTS } from './events.js';
@@ -13,13 +14,16 @@ import { SkyEvents } from './skyEvents.js';
 import { Wardrobe, HATS, OUTFITS } from './cosmetics.js';
 import { BouncePad, SkipStones, StarCatch, DigSite } from './landmarkActivities.js';
 import { EventActivities } from './eventActivities.js';
+import { LivingIsland } from './livingIsland.js';
+import { Secrets } from './secrets.js';
+import { DayCycle } from './dayCycle.js';
 import { getAudioGraph } from './audio.js';
 import { makeGlowSprite } from './materials.js';
 import { clamp } from './noise.js';
 import { terrainHeight } from './terrain.js';
 import { PandaFriend } from './pandaFriend.js';
 import { NaseemFriend } from './naseemFriend.js';
-import { ParticleSystem, RisingSprites, ConfettiRain } from './effects.js';
+import { ParticleSystem, RisingSprites, ConfettiRain, makeEmojiTexture } from './effects.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -119,6 +123,29 @@ const petals = new THREE.Points(
 );
 scene.add(petals);
 
+// a real night sky: only visible once the day cycle darkens
+const STAR_COUNT = 420;
+const starGeo = new THREE.BufferGeometry();
+const starPos = new Float32Array(STAR_COUNT * 3);
+for (let i = 0; i < STAR_COUNT; i++) {
+  // a dome above the island, biased away from the horizon haze
+  const a = Math.random() * Math.PI * 2;
+  const up = 0.18 + Math.random() * 0.82;
+  const r = 300;
+  const flat = Math.sqrt(1 - up * up);
+  starPos[i * 3] = Math.cos(a) * flat * r;
+  starPos[i * 3 + 1] = up * r;
+  starPos[i * 3 + 2] = Math.sin(a) * flat * r;
+}
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+const skyStars = new THREE.Points(
+  starGeo,
+  new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, transparent: true, opacity: 0.9, depthWrite: false, sizeAttenuation: false })
+);
+skyStars.visible = false;
+skyStars.frustumCulled = false;
+scene.add(skyStars);
+
 // ---------------------------------------------------------------- world
 setLoading(8, 'در حال ساختن جزیره...');
 await nextFrame();
@@ -164,6 +191,64 @@ const digSite = new DigSite(scene, BEACH_POS.x, BEACH_POS.z);
 const eventActivities = new EventActivities(scene, {
   isMoving: () => (player.speedFactor || 0) > 0.15,
 });
+
+/* birds over the island, fish in the lake — the world moves even when
+   the player stands still */
+const rippleRings = [];
+const livingIsland = new LivingIsland(scene, {
+  lake: { x: 32, z: -20, y: -0.9, radius: 6.5 },
+});
+livingIsland.onFishJump = (pos) => {
+  // a ripple ring where one broke the surface, so the lake is readable
+  // from a distance even if you never see the fish itself
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.16, 0.34, 14),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, side: THREE.DoubleSide })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(pos.x, -0.82, pos.z);
+  scene.add(ring);
+  const born = performance.now();
+  rippleRings.push({ ring, born });
+  if (rippleRings.length > 8) {
+    const old = rippleRings.shift();
+    scene.remove(old.ring);
+    old.ring.geometry.dispose();
+    old.ring.material.dispose();
+  }
+};
+
+/* ---- day cycle: the island has its own weather clock ---- */
+const dayCycle = new DayCycle({ start: 0.45 });
+dayCycle.onPhaseChange = (name) => {
+  // only announce the pretty ones; nobody needs a toast at 2 a.m.
+  if (name === 'طلوع') showToast('🌅 آفتاب داره بالا می‌آد', 2200);
+  else if (name === 'غروب') showToast('🌇 داره تاریک می‌شه...', 2200);
+};
+
+/* ---- hidden secrets: small things where nobody looks ---- */
+const secrets = new Secrets(scene, { makeTexture: makeEmojiTexture });
+secrets.onFind = (def) => {
+  SFX.chime();
+  showToast(`✨ ${def.emoji} ${def.name} پیدا شد!`, 2400);
+  // a proper little moment: burst, stars, and the story of what it is
+  spawnBurst(new THREE.Vector3(def.x, terrainHeight(def.x, def.z) + 1, def.z), 0xfff2c8, 40, 3.6);
+  sprites.spawn(new THREE.Vector3(def.x, terrainHeight(def.x, def.z) + 1, def.z), 'sparkle', 8);
+  setTimeout(() => {
+    openDialog(def.emoji, def.name, def.finds);
+  }, 700);
+  refreshSecrets();
+};
+function refreshSecrets() {
+  const el = $('secretCount');
+  if (el) el.textContent = `${fa(secrets.foundCount)}/${fa(secrets.total)}`;
+}
+refreshSecrets();   // paint ۰/۷ before anything is found
+secrets.onNearby = (def) => {
+  // only a whisper, and only once per approach
+  if (def) showToast(`🤫 ${def.hint}`, 2600);
+};
+
 
 /* ==================================================================
    EVENT SYSTEM — world events, festivals, quests, rewards
@@ -250,7 +335,9 @@ skyEvents.onMeteor = () => {
     events.opts.onQuestProgress?.(events.quest);
     if (events.quest.count >= events.quest.def.goal) events.finishQuest();
   }
-  SFX.sparkle();
+  // No sound on spawn. A meteor appears ~3x/second during a shower, so any
+  // per-meteor cue is a permanent drone; the streak is visible enough on
+  // its own. The reward sound for actually catching one is played below.
 };
 
 /* ---- banner ---- */
@@ -498,6 +585,7 @@ $('startBtn').onclick = () => {
 
 $('soundBtn').onclick = () => {
   musicOn = !musicOn;
+  if (musicOn && isMuted()) setMuted(false);   // turning music on lifts a hard mute
   if (metalMode) {
     if (musicOn) startMetal();
     else stopMetal();
@@ -507,7 +595,7 @@ $('soundBtn').onclick = () => {
   } else {
     setMusicEnabled(musicOn);
   }
-  $('soundBtn').textContent = musicOn ? '🔊' : '🔇';
+  syncSoundBtn();
   showToast(musicOn ? 'موسیقی روشن شد 🎵' : 'موسیقی خاموش شد 🔇', 1400);
 };
 
@@ -516,7 +604,13 @@ function startMusic() {
   musicOn = true;
   setMusicEnabled(true);
   startAmbience();
-  $('soundBtn').textContent = '🔊';
+  syncSoundBtn();
+}
+
+/** The little speaker in the HUD: off means the player silenced everything. */
+function syncSoundBtn() {
+  const btn = $('soundBtn');
+  if (btn) btn.textContent = isMuted() ? '🔇' : musicOn ? '🔊' : '🔈';
 }
 
 $('helpBtn').onclick = () => {
@@ -524,7 +618,7 @@ $('helpBtn').onclick = () => {
   openDialog(
     '🐼',
     'راهنمای دنیای الهام',
-    'جوی‌استیک: حرکت • کشیدن انگشت: چرخش دوربین • ⚡: پرش • نزدیک جای خاص که شدی دکمه 🤚 ظاهر می‌شه.\n\n🗺️ هر شش جا یه کار واقعی داره:\n🍄 جنگل قارچ‌ها — بپر روی قارچ‌های فنری\n✨ دریاچه — سنگ بنداز رو آب\n⭐ تپه — ستاره‌های افتاده رو بگیر\n🐚 ساحل — شن‌ها رو بکن و گنج پیدا کن\n🎸 باغ متال — بند، دکمهٔ راک، گیتار، آهنگ خودت\n🎂 میدان تولد — شمع‌ها رو فوت کن\n\n🌠 موقع بارش شهاب، روی آسمون بزن و شهاب‌ها رو بگیر!\n👋 نسیم هم نزدیک میدان تولده — برو سلامش کن.'
+    'جوی‌استیک: حرکت • کشیدن انگشت: چرخش دوربین • ⚡: پرش • نزدیک جای خاص که شدی دکمه 🤚 ظاهر می‌شه.\n\n🗺️ هر شش جا یه کار واقعی داره:\n🍄 جنگل قارچ‌ها — بپر روی قارچ‌های فنری\n✨ دریاچه — سنگ بنداز رو آب\n⭐ تپه — ستاره‌های افتاده رو بگیر\n🐚 ساحل — شن‌ها رو بکن و گنج پیدا کن\n🎸 باغ متال — بند، دکمهٔ راک، گیتار، آهنگ خودت\n🎂 میدان تولد — شمع‌ها رو فوت کن\n\n🌠 موقع بارش شهاب، روی آسمون بزن و شهاب‌ها رو بگیر!\n🔍 هفت تا چیز کوچیک توی جزیره قایم شده — شمارنده‌ش بالای صفحه‌ست. هرکدوم یه داستان کوچیک داره.\n👋 نسیم هم نزدیک میدان تولده — برو سلامش کن.\n\n🔊 اگه صدا اذیتت کرد: منو → تنظیم صدای بازی. اونجا می‌تونی موسیقی و افکت‌ها رو جدا کم کنی یا کلاً قطع کنی.\n🌇 جزیره خودش شب و روز داره — یه بار غروبش رو ببین.'
   );
 };
 
@@ -643,6 +737,7 @@ $('trackClear').onclick = () => {
 $('menuClose').onclick = () => toggleOverlay('menu', false);
 $('menuMusic').onclick = () => {
   musicOn = !musicOn;
+  if (musicOn && isMuted()) setMuted(false);
   if (metalMode) {
     if (musicOn) startMetal();
     else stopMetal();
@@ -652,10 +747,121 @@ $('menuMusic').onclick = () => {
   } else {
     setMusicEnabled(musicOn);
   }
-  $('soundBtn').textContent = musicOn ? '🔊' : '🔇';
+  syncSoundBtn();
   showToast(musicOn ? 'موسیقی روشن شد 🎵' : 'موسیقی خاموش شد 🔇', 1400);
   toggleOverlay('menu', false);
 };
+/* ==================================================================
+   SOUND SETTINGS
+   Three sliders + a hard mute, saved so a player who hates a sound
+   only has to turn it down once.
+   ================================================================== */
+const SOUND_KEY = 'elham-sound-v1';
+
+const faPct = (v) => `${Math.round(v * 100).toLocaleString('fa-IR')}٪`;
+
+function loadSoundPrefs() {
+  try {
+    const raw = localStorage.getItem(SOUND_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    return p && typeof p === 'object' ? p : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function saveSoundPrefs() {
+  try {
+    localStorage.setItem(
+      SOUND_KEY,
+      JSON.stringify({
+        music: getVolume('music'),
+        sfx: getVolume('sfx'),
+        ambience: getVolume('ambience'),
+        muted: isMuted(),
+      })
+    );
+  } catch (_) { /* private mode */ }
+}
+
+/** Paint a slider's filled track and its Persian percentage label. */
+function paintVol(suffix, key) {
+  const input = $(`vol${suffix}`);
+  const label = $(`vol${suffix}Val`);
+  const v = getVolume(key);
+  if (input) {
+    input.value = String(Math.round(v * 100));
+    input.style.setProperty('--fill', `${Math.round(v * 100)}%`);
+  }
+  if (label) label.textContent = faPct(v);
+}
+
+function paintMuteBtn() {
+  const b = $('muteToggle');
+  if (!b) return;
+  const m = isMuted();
+  b.textContent = m ? '🔊 صدا رو برگردون' : '🔇 قطع کامل صدا';
+  b.classList.toggle('off', m);
+}
+
+function refreshSoundUI() {
+  paintVol('Music', 'music');
+  paintVol('Sfx', 'sfx');
+  paintVol('Amb', 'ambience');
+  paintMuteBtn();
+}
+
+function wireSoundUI() {
+  // restore before anything plays
+  const prefs = loadSoundPrefs();
+  if (prefs) {
+    if (typeof prefs.music === 'number') setVolume('music', prefs.music);
+    if (typeof prefs.sfx === 'number') setVolume('sfx', prefs.sfx);
+    if (typeof prefs.ambience === 'number') setVolume('ambience', prefs.ambience);
+    if (prefs.muted) setMuted(true);
+  }
+  refreshSoundUI();
+
+  const bind = (id, key) => {
+    const el = $(id);
+    if (!el) return;
+    el.addEventListener('input', () => {
+      const v = Number(el.value) / 100;
+      setVolume(key, v);
+      el.style.setProperty('--fill', `${el.value}%`);
+      const label = $(`${id}Val`);
+      if (label) label.textContent = faPct(v);
+      saveSoundPrefs();
+    });
+    // a small confirmation tick when the finger lifts, not on every pixel
+    el.addEventListener('change', () => SFX.ui());
+  };
+
+  bind('volMusic', 'music');
+  bind('volSfx', 'sfx');
+  bind('volAmb', 'ambience');
+
+  const mute = $('muteToggle');
+  if (mute) {
+    mute.onclick = () => {
+      setMuted(!isMuted());
+      paintMuteBtn();
+      saveSoundPrefs();
+      if (!isMuted()) SFX.ui();
+    };
+  }
+}
+
+$('menuSound').onclick = () => {
+  toggleOverlay('menu', false);
+  refreshSoundUI();
+  toggleOverlay('soundModal', true);
+};
+$('soundClose').onclick = () => toggleOverlay('soundModal', false);
+
+wireSoundUI();
+
 $('menuReset').onclick = () => {
   toggleOverlay('menu', false);
   showToast('دوباره از میدان تولد شروع کن! 🎂');
@@ -998,21 +1204,47 @@ function animateFrame() {
     if (el) el.textContent = fa(Math.ceil(events.world.timeLeft));
   }
 
-  // ---- world palette blending ----
+  // ---- palette: world events win, otherwise the day cycle drives it ----
+  //
+  // Two systems want the sky: a running world event paints its own
+  // palette for ~45 s, and the day cycle wants to keep the light moving.
+  // Letting them both write turns the sky into mud, so an active event
+  // always wins and the day cycle is simply paused for its duration.
   skyLerp = Math.min(1, skyLerp + dt * 0.5);
+  dayCycle.update(events.world || events.festival ? 0 : dt);
+  const evtActive = !!events.world;
   const k = Math.min(1, dt * 0.9);
   try {
+    const wantSky = evtActive ? targetSky : dayCycle.sky;
+    const wantFog = evtActive ? targetFog : dayCycle.fog;
+    const wantNear = evtActive ? targetNear : dayCycle.fogNear;
+    const wantFar = evtActive ? targetFar : dayCycle.fogFar;
+    const wantSun = evtActive ? targetSunTint : dayCycle.sun;
+
     if (scene.background && scene.background.isColor) {
-      scene.background.lerp(targetSky, k);
+      scene.background.lerp(wantSky, k);
     } else if (!scene.background) {
-      scene.background = targetSky.clone();
+      scene.background = wantSky.clone();
     }
     if (scene.fog) {
-      scene.fog.color.lerp(targetFog, k);
-      scene.fog.near += (targetNear - scene.fog.near) * k;
-      scene.fog.far += (targetFar - scene.fog.far) * k;
+      scene.fog.color.lerp(wantFog, k);
+      scene.fog.near += (wantNear - scene.fog.near) * k;
+      scene.fog.far += (wantFar - scene.fog.far) * k;
     }
-    if (sun && sun.color) sun.color.lerp(targetSunTint, k);
+    if (sun && sun.color) sun.color.lerp(wantSun, k);
+
+    if (!evtActive) {
+      // the lights themselves only follow the clock when nothing is
+      // overriding the mood
+      sun.intensity += (dayCycle.sunI - sun.intensity) * k;
+      hemi.intensity += (dayCycle.hemiI - hemi.intensity) * k;
+      hemi.color.lerp(dayCycle.hemiSky, k);
+      hemi.groundColor.lerp(dayCycle.hemiGround, k);
+      rim.color.lerp(dayCycle.rim, k);
+      rim.intensity = 0.65 * (0.5 + dayCycle.stars * 0.9);
+      skyStars.visible = dayCycle.stars > 0.3;
+      skyStars.material.opacity = 0.35 + dayCycle.stars * 0.6;
+    }
     skyEvents.update(dt, time, camera.position);
   } catch (err) {
     // cosmetic subsystem must never kill the render loop
@@ -1061,26 +1293,33 @@ function animateFrame() {
   if (events.world) {
     const picked = eventActivities.update(dt, time, player.pos, player.pos.y);
     for (const p of picked) {
-      SFX.sparkle();
+      // Every pickup used to play the same sparkle, which made the shower
+      // sound like a machine gun of arpeggios. Each kind gets its own cue.
       if (p.type === 'wish') {
+        SFX.collect();
         spawnBurst(p.at, 0xfff2c8, 34, 3.2);
         sprites.spawn(p.at, 'star', 4);
         events.bump('wish');
         showToast('🌠 شهاب جمع شد!', 1600);
       } else if (p.type === 'petal') {
+        SFX.softTick();
         spawnBurst(p.at, 0xffb3c6, 12, 1.6);
         events.bump('petal');
       } else if (p.type === 'fogMushroom') {
+        SFX.chime();
         spawnBurst(p.at, 0x7dffd0, 26, 2.6);
         sprites.spawn(p.at, 'mushroom', 3);
         events.bump('fogFind');
         showToast('🍄 قارچ درخشان پیدا کردی!', 1600);
       } else if (p.type === 'aurora') {
+        SFX.sparkle();
         spawnBurst(p.at, 0x7dffd0, 40, 3.4);
         spawnBurst(p.at, 0xb07cff, 20, 2.4);
         sprites.spawn(p.at, 'sparkle', 6);
         events.bump('auroraCharge');
         showToast('🌌 انرژی شفق!', 1600);
+      } else {
+        SFX.collect();
       }
     }
   }
@@ -1097,6 +1336,24 @@ function animateFrame() {
     if (fill) fill.style.width = `${Math.min(100, (pos / dur) * 100)}%`;
   } else if (world.metalArena.band.getMode() === 'live') {
     world.metalArena.band.setEnergy(0);
+  }
+
+  // ---- living island: birds, fish, and their ripples ----
+  livingIsland.update(dt);
+  secrets.update(dt, time, player.pos);
+  for (let i = rippleRings.length - 1; i >= 0; i--) {
+    const r = rippleRings[i];
+    const age = (performance.now() - r.born) / 1000;
+    if (age > 1.4) {
+      scene.remove(r.ring);
+      r.ring.geometry.dispose();
+      r.ring.material.dispose();
+      rippleRings.splice(i, 1);
+      continue;
+    }
+    const grow = 1 + age * 3.4;
+    r.ring.scale.setScalar(grow);
+    r.ring.material.opacity = 0.5 * (1 - age / 1.4);
   }
 
   friend.update(dt, player.pos);
