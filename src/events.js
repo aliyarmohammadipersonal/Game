@@ -21,7 +21,7 @@ export const WORLD_EVENTS = [
     fog: 0x2a2a4a,
     sunTint: 0xffd9a0,
     lights: 0.55,
-    blurb: 'آسمون پر از شهاب شد! یه آرزو کن ✨',
+    blurb: 'آسمون پر از شهاب شد! روی آسمون بزن و برشون دار ✨',
     tint: 0xffd9a0,
   },
   {
@@ -178,9 +178,9 @@ export const QUESTS = [
   },
   {
     id: 'wishStars',
-    name: 'آرزو کن',
+    name: 'شهاب‌گیر',
     icon: '🌠',
-    hint: 'موقع بارش شهاب، ۳ بار روی آسمون بزن',
+    hint: 'موقع بارش شهاب، ۳ تا شهاب بگیر',
     goal: 3,
     counter: 'wish',
     reward: 'outfit:aurora',

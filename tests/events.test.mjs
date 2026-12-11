@@ -168,13 +168,19 @@ for (const ev of WORLD_EVENTS) {
   sky.setActive(ev.id);
   for (let i = 0; i < 600; i++) sky.update(1 / 60, i / 60);
 }
-sky.meteors.geometry.attributes.position.array.forEach((v) => { if (!isFinite(v)) nan = true; });
+// meteors are real meshes now: check every live one for finite transforms
+for (const m of sky.meteorData) {
+  if (!isFinite(m.x) || !isFinite(m.y) || !isFinite(m.z)) nan = true;
+  if (!isFinite(m.group.position.x) || !isFinite(m.tail.scale.y)) nan = true;
+}
 sky.petals.geometry.attributes.position.array.forEach((v) => { if (!isFinite(v)) nan = true; });
 check('no NaN after long runs', !nan);
 
 sky.setActive(null);
 check('setActive(null) turns everything off',
-  !sky.meteors.visible && !sky.petals.visible && sky.fogBlobs.every((b) => !b.sprite.visible));
+  !sky.meteorGroup.visible && !sky.petals.visible
+  && sky.fogBlobs.every((b) => !b.sprite.visible)
+  && sky.meteorData.every((m) => !m.group.visible));
 
 // ============================ cosmetics ============================
 console.log('\n=== 6. COSMETICS ===');
