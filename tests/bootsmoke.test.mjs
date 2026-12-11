@@ -249,6 +249,30 @@ section('runtime: the module actually evaluates');
 }
 
 /* ------------------------------------------------------------------ */
+section('iOS robustness (the renderer must not kill the module)');
+const mainSrc = fs.readFileSync(path.join(root, 'src/main.js'), 'utf8');
+
+check('renderer construction is guarded',
+  /try\s*\{[\s\S]{0,80}renderer\s*=\s*createRenderer\(\)/.test(mainSrc));
+check('there is a fallback ladder, not one attempt',
+  /const attempts = \[/.test(mainSrc) && (mainSrc.match(/\{ antialias:/g) || []).length >= 3,
+  `${(mainSrc.match(/\{ antialias:/g) || []).length} attempts`);
+check('a WebGL failure says so in Persian',
+  /WebGL رو پشتیبانی نمی‌کنه|WebGL/.test(mainSrc) && /مرورگرت/.test(mainSrc));
+check('context loss is handled', /webglcontextlost/.test(mainSrc));
+check('context loss is prevented from going fatal',
+  /addEventListener\('webglcontextlost'[\s\S]{0,120}e\.preventDefault\(\)/.test(mainSrc));
+check('context restore is handled', /webglcontextrestored/.test(mainSrc));
+
+const tmpl = fs.readFileSync(path.join(root, 'src/template.html'), 'utf8');
+check('there is a hard-reload button for iOS cache',
+  /retryHardBtn/.test(tmpl) && /بازخوانی کامل/.test(tmpl));
+check('the hard reload busts the cache with a query string',
+  /searchParams\.set\('fresh'/.test(mainSrc));
+check('retry buttons are wired without inline onclick',
+  /wireRetryButtons/.test(mainSrc) && !/onclick="location\.reload/.test(tmpl));
+
+/* ------------------------------------------------------------------ */
 section('the shipped bundle has the same fix');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const unmin = html.replace(/\\u([0-9a-fA-F]{4})/g, (m, h) => String.fromCharCode(parseInt(h, 16)));
