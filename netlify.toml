@@ -1,17 +1,25 @@
-# Deploy «دنیای الهام» with Netlify Drop (https://app.netlify.com/drop)
-# or by connecting this repository — the build produces a single self-contained
-# HTML file, so the site is just that one file at the root.
+# Deploy «دنیای الهام» on Netlify — either drop gift/netlify/ on
+# https://app.netlify.com/drop, or connect this repository and let the
+# build below run.
+#
+# The game is one self-contained HTML file, so the published site is just
+# that file at the root.
+
 [build]
   command = "node build.mjs && mkdir -p netlify-site && cp index.html netlify-site/index.html"
   publish = "netlify-site"
 
+# Serve the game as HTML. Without this some static hosts hand an .html file
+# over as text/plain or application/octet-stream, and the browser downloads
+# it instead of running it.
 [[headers]]
   for = "/index.html"
   [headers.values]
+    Content-Type = "text/html; charset=utf-8"
     Cache-Control = "public, max-age=3600"
     X-Content-Type-Options = "nosniff"
 
-# The game is a single page; anything else is a 404.
+# One page app: every path loads the game.
 [[redirects]]
   from = "/*"
   to = "/index.html"
