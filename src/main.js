@@ -11,6 +11,8 @@ import * as Track from './customTrack.js';
 import { EventEngine, QUESTS, WORLD_EVENTS } from './events.js';
 import { SkyEvents } from './skyEvents.js';
 import { Wardrobe, HATS, OUTFITS } from './cosmetics.js';
+import { BouncePad, SkipStones, StarCatch, DigSite } from './landmarkActivities.js';
+import { EventActivities } from './eventActivities.js';
 import { getAudioGraph } from './audio.js';
 import { makeGlowSprite } from './materials.js';
 import { clamp } from './noise.js';
@@ -148,6 +150,20 @@ const confetti = new ConfettiRain();
 const player = new Player(scene);
 const wardrobe = new Wardrobe(player);
 const skyEvents = new SkyEvents(scene);
+
+/* ---- landmark activities: each landmark is something you can DO ---- */
+const GROVE_POS = { x: -30, z: -26 };
+const LAKE_POS = { x: 32, z: -10 };
+const HILL_POS = { x: 24, z: 30 };
+const BEACH_POS = { x: -30, z: 24 };
+const bouncePad = new BouncePad(scene, GROVE_POS.x, GROVE_POS.z);
+const skipStones = new SkipStones(scene, LAKE_POS.x, LAKE_POS.z);
+const starCatch = new StarCatch(scene, HILL_POS.x, HILL_POS.z);
+const digSite = new DigSite(scene, BEACH_POS.x, BEACH_POS.z);
+
+const eventActivities = new EventActivities(scene, {
+  isMoving: () => (player.speedFactor || 0) > 0.15,
+});
 
 /* ==================================================================
    EVENT SYSTEM — world events, festivals, quests, rewards
@@ -466,7 +482,7 @@ $('startBtn').onclick = () => {
   rig.desiredDistance = 8.5;
   rig.firstFrame = true;
   startMusic();
-  showToast('خوش اومدی الهام! 🐼💖 نسیم هم اومده!');
+  showToast('خوش اومدی الهام! 🐼 نسیم هم اومده!');
   const origin = new THREE.Vector3(player.pos.x, player.pos.y + 1.6, player.pos.z);
   spawnBurst(origin, 0xff8fab, 60, 5.4);
   sprites.spawn(origin, 'heart', 8);
@@ -504,7 +520,7 @@ $('helpBtn').onclick = () => {
   openDialog(
     '🐼',
     'راهنمای دنیای الهام',
-    'جوی‌استیک پایین سمت راست: حرکت • کشیدن انگشت روی صفحه: چرخش دوربین • ⚡: پرش • نزدیک جای خاص که شدی، دکمه 🤚 ظاهر می‌شه.\n\n۶ جای خاص رو پیدا کن و ستاره‌ها و قارچ‌های درخشان رو جمع کن!\n\n🎸 توی «باغ متال» دکمهٔ قرمز 🤘 رو بزن تا آهنگ متال پخش بشه و قارچ‌ها هدبنگ کنن!\n\n👋 دوستت نسیم هم توی جزیره‌ست — نزدیک میدان تولد. برو سلامش کن!'
+    'جوی‌استیک: حرکت • کشیدن انگشت: چرخش دوربین • ⚡: پرش • نزدیک جای خاص که شدی دکمه 🤚 ظاهر می‌شه.\n\n🗺️ هر شش جا یه کار واقعی داره:\n🍄 جنگل قارچ‌ها — بپر روی قارچ‌های فنری\n✨ دریاچه — سنگ بنداز رو آب\n⭐ تپه — ستاره‌های افتاده رو بگیر\n🐚 ساحل — شن‌ها رو بکن و گنج پیدا کن\n🎸 باغ متال — بند، دکمهٔ راک، گیتار، آهنگ خودت\n🎂 میدان تولد — شمع‌ها رو فوت کن\n\n🌠 موقع بارش شهاب، روی آسمون بزن تا آرزو کنی!\n👋 نسیم هم نزدیک میدان تولده — برو سلامش کن.'
   );
 };
 
@@ -825,6 +841,59 @@ function interact() {
   }
   if (u.type === 'landmark') {
     const lm = u.landmark;
+
+    /* ---------- each landmark is a real activity ---------- */
+    if (lm.id === 'grove') {
+      // the bounce pad does the launching; here we just tell you how
+      if (bouncePad.isOn(player.pos.x, player.pos.z)) {
+        showToast('🍄 روی قارچ‌های فنری بپر! خودش می‌فرستت بالا', 2400);
+      } else {
+        showToast('🍄 برو وسط حلقهٔ قارچ‌ها و بپر!', 2400);
+      }
+      SFX.pop();
+      return;
+    }
+
+    if (lm.id === 'lake') {
+      const dir = player.facing;
+      const skips = skipStones.throwStone(Math.sin(dir), Math.cos(dir));
+      if (skips) {
+        SFX.ui();
+        showToast(`✨ سنگ پرید — ${fa(skips)} پرش!`, 2000);
+        spawnBurst(new THREE.Vector3(lm.x, terrainHeight(lm.x, lm.z) + 1.2, lm.z), 0x7fdbff, 18, 2.2);
+      } else {
+        showToast('یه لحظه صبر کن...', 1200);
+      }
+      return;
+    }
+
+    if (lm.id === 'hill') {
+      // start a round of star catching
+      starCatch.spawnTimer = 0.1;
+      showToast('⭐ ستاره‌ها دارن می‌افتن! بدو بگیرشون', 2600);
+      SFX.chime();
+      openDialog(lm.emoji, lm.name, 'ستاره‌های طلایی از آسمون می‌افتن. بدو و لمسشون کن! هر چی بیشتر بگیری، بهتر.');
+      return;
+    }
+
+    if (lm.id === 'beach') {
+      const spot = digSite.nearestSpot(player.pos.x, player.pos.z);
+      const found = digSite.dig(spot);
+      if (found) {
+        SFX.pop();
+        SFX.collect();
+        spawnBurst(found.world, found.color, 30, 3);
+        spawnBurst(found.world, 0xffe9b0, 14, 1.8);
+        sprites.spawn(found.world, 'sparkle', 3);
+        events.bump('beachTreasure');
+        showToast(`${found.emoji} ${found.name} پیدا کردی!`, 2400);
+        player.celebrate();
+      } else {
+        showToast('🐚 یه جای خالی پیدا کن و روش بایست', 2000);
+      }
+      return;
+    }
+
     openDialog(lm.emoji, lm.name, lm.blurb);
     if (lm.id === 'metal') {
       SFX.powerChord();
@@ -948,6 +1017,69 @@ function animateFrame() {
 
   // wardrobe idle animation
   wardrobe.update(dt, time);
+
+  // ---- landmark activities ----
+  bouncePad.update(dt, time, player.pos);
+  skipStones.update(dt, time);
+  starCatch.update(dt, time);
+  digSite.update(dt, time);
+
+  // the bounce pad launches you when you land on it
+  if (started && player.onGround && bouncePad.isOn(player.pos.x, player.pos.z)) {
+    const launch = bouncePad.tryBounce();
+    if (launch) {
+      player.vel.y = launch;
+      player.onGround = false;
+      player.squashVel = -9;
+      SFX.jump();
+      const bp = new THREE.Vector3(player.pos.x, player.pos.y + 0.6, player.pos.z);
+      spawnBurst(bp, 0xa8ffc8, 34, 3.4);
+      spawnBurst(bp, 0xff6b6b, 12, 2.2);
+      sprites.spawn(bp, 'mushroom', 4);
+      showToast('🍄 بویینگ!', 1100);
+    }
+  }
+
+  // catch falling stars on the hill
+  if (started) {
+    const caughtStar = starCatch.tryCatch(player.pos.x, player.pos.y, player.pos.z);
+    if (caughtStar) {
+      SFX.collect();
+      spawnBurst(caughtStar, 0xffe066, 30, 3);
+      sprites.spawn(caughtStar, 'star', 4);
+      events.bump('hillStar');
+      showToast(`⭐ ستاره گرفتی! (${fa(starCatch.caught)})`, 1400);
+      player.celebrate();
+    }
+  }
+
+  // ---- event mini-activities (pickups) ----
+  if (events.world) {
+    const picked = eventActivities.update(dt, time, player.pos, player.pos.y);
+    for (const p of picked) {
+      SFX.sparkle();
+      if (p.type === 'wish') {
+        spawnBurst(p.at, 0xfff2c8, 34, 3.2);
+        sprites.spawn(p.at, 'star', 4);
+        events.bump('wish');
+        showToast('🌠 آرزوت ثبت شد!', 1600);
+      } else if (p.type === 'petal') {
+        spawnBurst(p.at, 0xffb3c6, 12, 1.6);
+        events.bump('petal');
+      } else if (p.type === 'fogMushroom') {
+        spawnBurst(p.at, 0x7dffd0, 26, 2.6);
+        sprites.spawn(p.at, 'mushroom', 3);
+        events.bump('fogFind');
+        showToast('🍄 قارچ درخشان پیدا کردی!', 1600);
+      } else if (p.type === 'aurora') {
+        spawnBurst(p.at, 0x7dffd0, 40, 3.4);
+        spawnBurst(p.at, 0xb07cff, 20, 2.4);
+        sprites.spawn(p.at, 'sparkle', 6);
+        events.bump('auroraCharge');
+        showToast('🌌 انرژی شفق!', 1600);
+      }
+    }
+  }
 
   // ---- custom track: drive the band + stage lights from the real music ----
   if (Track.isTrackPlaying()) {
@@ -1176,9 +1308,16 @@ function handleTap(tap) {
     SFX.sparkle();
     const hp = new THREE.Vector3(player.pos.x, player.pos.y + 1.9, player.pos.z);
     spawnBurst(hp, 0xff8fab, 22, 2.4);
-    sprites.spawn(hp, 'heart', 6);
+    sprites.spawn(hp, 'sparkle', 4);
     sprites.spawn(hp, 'mushroom', 2);
-    const msgs = ['دوستت دارم الهام! 💖', 'تولدت مبارک! 🎂', 'وای چه باحال! ✨', '🍄 قارچ دوست داری؟'];
+    const msgs = [
+      'سلام الهام! 👋',
+      'تولدت مبارک! 🎂',
+      'وای چه باحال! ✨',
+      '🍄 قارچ دوست داری؟',
+      'بیا بریم ماجراجویی! 🗺️',
+      'این جزیره مال خودته! 🏝️',
+    ];
     showToast(msgs[Math.floor(Math.random() * msgs.length)], 1600);
     return;
   }
@@ -1200,6 +1339,32 @@ function handleTap(tap) {
   const worldHits = raycaster.intersectObjects(objs, true);
   if (worldHits.length) {
     SFX.pop();
+    return;
+  }
+
+  // tapping the empty sky during a meteor shower = make a wish 🌠
+  if (events.world?.def.id === 'meteor') {
+    // project the tap onto the ground plane so the wish lands near you
+    const ndcX = ndc.x;
+    const ndcY = ndc.y;
+    raycaster.setFromCamera(ndc, camera);
+    const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -player.pos.y);
+    const hitPoint = new THREE.Vector3();
+    if (raycaster.ray.intersectPlane(ground, hitPoint)) {
+      const wish = eventActivities.makeWish(hitPoint.x, hitPoint.z);
+      if (wish) {
+        SFX.sparkle();
+        showToast('🌠 یه آرزو فرستادم! صبر کن بیاد پایین', 1900);
+        spawnBurst(new THREE.Vector3(hitPoint.x, 12, hitPoint.z), 0xfff2c8, 20, 4);
+        return;
+      }
+    }
+  }
+
+  // in a petal shower, a tap gives a little swirl
+  if (events.world?.def.id === 'petals') {
+    SFX.sparkle();
+    spawnBurst(new THREE.Vector3(player.pos.x, player.pos.y + 2, player.pos.z), 0xffb3c6, 16, 2.4);
   }
 }
 
@@ -1208,9 +1373,9 @@ const NASEEM_LINES = [
   'نسیم: الهام! بیا سلفی بگیریم 📸',
   'نسیم: این جزیره از عکس‌های من قشنگ‌تره! 😍',
   'نسیم: موهامو درست کردم؟ 💁‍♀️',
-  'نسیم: تولدت مبارک عزیزم! 🎂💖',
+  'نسیم: تولدت مبارک الهام! 🎂',
   'نسیم: دیدی گفتم این هدیه فوق‌العادست؟ ✨',
-  'نسیم: قارچ‌ها رو دیدی؟ من عاشق اینم! 🍄',
+  'نسیم: قارچ‌ها رو دیدی؟ خیلی بامزه‌ن! 🍄',
   'نسیم: بیا بریم استیج متال، اون‌جا خیلی باحاله 🤘',
 ];
 function pickNaseemLine() {
