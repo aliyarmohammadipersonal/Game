@@ -599,6 +599,11 @@ export function buildWorld(scene) {
       collected: false,
       idx: i,
       glow,
+      // for the event quests
+      kind: isShroom ? 'mushroom' : 'star',
+      isStar: !isShroom,
+      nearBeach: Math.hypot(spot.x - (-30), spot.z - 24) < 14,
+      nearLake: Math.hypot(spot.x - 32, spot.z - (-10)) < 14,
     };
     scene.add(group);
     collectibles.push(group);

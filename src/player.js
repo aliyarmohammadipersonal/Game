@@ -64,6 +64,7 @@ export class Player {
       this.vel.y = 5.4;
       this.onGround = false;
       SFX.jump();
+      this.jumpCount = (this.jumpCount || 0) + 1;
     }
   }
 
@@ -97,6 +98,7 @@ export class Player {
       this.jumpTimer = 0.25;
       this.squashVel = -6;   // stretch on take-off
       SFX.jump();
+      this.jumpCount = (this.jumpCount || 0) + 1;   // read by the event system
     }
 
     // --- horizontal collision with slope sliding ---
