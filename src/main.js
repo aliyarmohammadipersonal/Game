@@ -33,6 +33,8 @@ const $ = (id) => document.getElementById(id);
 // screen, with every unit test still green.
 const fa = (n) => (n ?? 0).toLocaleString('fa-IR');
 
+wireRetryButtons();
+
 // ------------------------------------------------------------ boot watchdog
 // If anything throws (or WebGL is unavailable) the loading screen would sit
 // there forever.  After 8 seconds we surface a friendly retry card instead.
@@ -54,14 +56,91 @@ window.addEventListener('error', (e) => {
   if (status) status.textContent = 'خطا در شروع بازی';
 }, { once: true });
 
+// iOS Safari serves a reload from its cache, so a plain location.reload()
+// after a failed boot can land straight back in the same broken state.
+// The "hard" button busts the cache with a unique query string.
+function wireRetryButtons() {
+  const plain = document.getElementById('retryBtn');
+  const hard = document.getElementById('retryHardBtn');
+  if (plain) {
+    plain.addEventListener('click', () => {
+      // try the cheap thing first
+      location.reload();
+    });
+  }
+  if (hard) {
+    hard.addEventListener('click', () => {
+      const url = new URL(location.href);
+      url.searchParams.set('fresh', String(Date.now()));
+      location.replace(url.toString());
+    });
+  }
+}
+
 // ---------------------------------------------------------------- renderer
+//
+// Constructing the renderer is the single most likely thing to fail on a
+// real phone, and it fails by THROWING. Uncaught, that kills the module and
+// the player is left on the loading screen with a retry button that reloads
+// into the same crash. So it is guarded, and the failure path is explicit.
+//
+// iOS also reclaims WebGL contexts when the page is backgrounded or memory
+// gets tight. Without a listener the canvas goes white and never comes back.
 const canvas = $('scene');
-const renderer = new THREE.WebGLRenderer({
-  canvas,
-  antialias: true,
-  powerPreference: 'high-performance',
-  alpha: false,
-});
+
+function showBootFailure(message) {
+  try {
+    const fail = document.getElementById('loadFail');
+    const status = document.getElementById('loadingStatus');
+    if (status) status.textContent = message;
+    if (fail) fail.classList.remove('hidden');
+  } catch (_) { /* nothing sensible left to do */ }
+}
+
+function createRenderer() {
+  // Safari on older devices rejects 'high-performance' and some antialias
+  // combinations, so each attempt is progressively more conservative.
+  const attempts = [
+    { antialias: true, powerPreference: 'high-performance', alpha: false, failIfMajorPerformanceCaveat: false },
+    { antialias: true, alpha: false },
+    { antialias: false, alpha: false, preserveDrawingBuffer: false },
+    { antialias: false, alpha: true, powerPreference: 'default' },
+  ];
+  let lastErr = null;
+  for (const opts of attempts) {
+    try {
+      return new THREE.WebGLRenderer({ canvas, ...opts });
+    } catch (err) {
+      lastErr = err;
+      console.warn('[boot] renderer attempt failed:', err && err.message);
+    }
+  }
+  throw lastErr || new Error('WebGL unavailable');
+}
+
+let renderer;
+try {
+  renderer = createRenderer();
+} catch (err) {
+  // No WebGL at all. Say so in Persian instead of showing a blank page.
+  console.error('[boot] no renderer:', err);
+  showBootFailure('مرورگرت WebGL رو پشتیبانی نمی‌کنه یا خیلی قدیمیه');
+  throw err;
+}
+
+// iOS drops contexts under memory pressure. Losing one is normal; ignoring
+// it is not. Keep the player informed and let them reload into a fresh one.
+canvas.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  console.warn('[gl] context lost');
+  showBootFailure('حافظهٔ گوشی پر شد — صفحه رو دوباره باز کن');
+}, false);
+
+canvas.addEventListener('webglcontextrestored', () => {
+  console.info('[gl] context restored');
+  const fail = document.getElementById('loadFail');
+  if (fail) fail.classList.add('hidden');
+}, false);
 // Mobile-first: cap DPR & shadows based on device power
 const isMobile = /Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent);
 const LOW_POWER = isMobile || (navigator.hardwareConcurrency || 8) <= 4;
