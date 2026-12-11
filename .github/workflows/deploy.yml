@@ -25,8 +25,12 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Enable GitHub Pages
+      # Pages has to be enabled once by a repo admin. Some tokens are allowed
+      # to do that here, most are not (they get 403), so never let this step
+      # take the whole build down.
+      - name: Try to enable GitHub Pages
         uses: actions/configure-pages@v5
+        continue-on-error: true
         with:
           enablement: true
 
