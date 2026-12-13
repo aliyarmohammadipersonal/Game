@@ -29,6 +29,10 @@ concurrency:
   group: ios-${{ github.event_name }}-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+  pull-requests: write
+
 # Two jobs side by side: the simulator tests (about 5 minutes) no longer wait in line before the
 # device build, whose optimized Kotlin/Native link is most of the run.
 jobs:
@@ -202,3 +206,19 @@ jobs:
           path: build-logs/
           if-no-files-found: ignore
           retention-days: 7
+
+      # Diagnostics: post the failing Gradle output to the PR so it is readable without downloading
+      # the (blob-hosted) Actions log artifact. Remove once the build is green.
+      - name: Surface build error to PR
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "### iOS framework link failed (linkReleaseFrameworkIosArm64)"
+            echo "Last 120 lines of the Gradle log (build-logs/gradle-frameworks.log):"
+            echo '~~~'
+            tail -n 120 build-logs/gradle-frameworks.log 2>/dev/null || echo "(gradle log missing)"
+            echo '~~~'
+          } > /tmp/ios_err.md
+          gh pr comment 25 --body-file /tmp/ios_err.md
