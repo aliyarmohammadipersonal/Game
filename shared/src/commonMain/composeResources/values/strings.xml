@@ -1,0 +1,1554 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text shared by Android and iOS (plan 08). Android-only text stays in app/src/main/res/values. -->
+<resources>
+    <string name="app_tagline">Our tiny world for two</string>
+    <string name="settings">Settings</string>
+    <string name="memories">Memories</string>
+    <string name="letters">Love Notes</string>
+    <string name="tiny_moments">Tiny Moments</string>
+    <string name="sound_toggle">Toggle ambient sounds</string>
+    <string name="replay_scene">Replay scene</string>
+    <string name="next_scene">Next surprise scene</string>
+    <string name="label_your_name">Your name</string>
+    <string name="label_partner_name">Your person’s name</string>
+    <string name="label_your_birthday">Your birthday</string>
+    <string name="label_partner_birthday">Your person’s birthday</string>
+    <string name="action_done">Done</string>
+    <string name="avatar_title">Make Us</string>
+    <string name="avatar_subtitle">Make your tiny selves look like you.</string>
+    <string name="avatar_entry">Make Us — looks &amp; hair</string>
+    <string name="avatar_species">Character type</string>
+    <string name="avatar_species_human">Human</string>
+    <string name="avatar_species_black_cat">Black cat</string>
+    <string name="avatar_species_white_cat">White cat</string>
+    <string name="avatar_skin">Skin tone</string>
+    <string name="avatar_hair_color">Hair colour</string>
+    <string name="avatar_hair_length">Hair</string>
+    <string name="avatar_hair_short">Short</string>
+    <string name="avatar_hair_long">Long</string>
+    <string name="avatar_outfit_style">Outfit style</string>
+    <string name="avatar_outfit_trousers">Trousers</string>
+    <string name="avatar_outfit_dress">Dresses</string>
+    <string name="avatar_wardrobe_hint">The wardrobe shows outfits for the style you pick here.</string>
+    <string name="avatar_reset">Reset</string>
+    <string name="action_close">Close</string>
+    <string name="privacy_section_title">Privacy Lock</string>
+    <string name="privacy_section_subtitle">PIN, fingerprint &amp; a discreet icon</string>
+    <string name="story_entry">Our Story</string>
+    <string name="story_title">Our Story</string>
+    <string name="story_subtitle">Day %1$d together · %2$d little moments</string>
+    <string name="story_loading">Gathering our pages…</string>
+    <string name="story_undated">Somewhere in our story</string>
+    <string name="story_upcoming">Coming up · %1$s</string>
+    <string name="story_filter_all">All</string>
+    <string name="story_filter_milestones">Milestones</string>
+    <string name="story_filter_memories">Keepsakes</string>
+    <string name="story_filter_letters">Letters</string>
+    <string name="story_filter_photos">Photos</string>
+    <string name="story_filter_together">Together</string>
+    <string name="story_empty_title">Your story starts here</string>
+    <string name="story_empty_body">Add a keepsake, write a letter or tap the heart to take a tiny photo — each one becomes a page here.</string>
+    <string name="backup_section_title">Backup &amp; Restore</string>
+    <string name="backup_section_subtitle">Keep a copy of your world, or move it to a new phone</string>
+    <string name="privacy_footer">Tiny Us works offline and never sends your names, dates, letters or photos anywhere. Copies only leave this phone if you save a backup file yourself or use Android’s own encrypted device backup.</string>
+    <string name="name_prompt_title">Want to set your names?</string>
+    <string name="name_prompt_body">You two are still called “Him” and “Her” from an older version. Pick names that feel like you, or keep these.</string>
+    <string name="name_prompt_set">Set our names</string>
+    <string name="name_prompt_keep">Keep them</string>
+    <string name="ui_preview_of_both_characters">Preview of both characters</string>
+    <string name="ui_shared_dream_journal">Shared Dream Journal</string>
+    <string name="ui_type_a_dream_and_watch_it_come_alive">Type a dream and watch it come alive</string>
+    <string name="ui_describe_your_dream">Describe your dream...</string>
+    <string name="ui_e_g_we_walked_under_cherry_blossoms_in_j">e.g. We walked under cherry blossoms in Japan</string>
+    <string name="ui_visualize_dream">Visualize Dream</string>
+    <string name="ui_past_dreams">Past Dreams</string>
+    <string name="ui_relive_dream">Relive dream</string>
+    <string name="ui_delete_dream">Delete dream</string>
+    <string name="ui_close">Close</string>
+    <string name="ui_glowpulse">glowPulse</string>
+    <string name="ui_wobble">wobble</string>
+    <string name="ui_a_secret_surprise_for_you">A Secret Surprise for You</string>
+    <string name="ui_your_surprise_is_ready">Your surprise is ready</string>
+    <string name="ui_open_your_surprise">Open Your Surprise</string>
+    <string name="ui_rewrap_gift">Rewrap Gift</string>
+    <string name="ui_surpriseglowpulse">surpriseGlowPulse</string>
+    <string name="ui_a_gift_made_with_love">A Gift Made With Love</string>
+    <string name="ui_made_with_love_by_yours">MADE with love by yours</string>
+    <string name="ui_tap_to_unhide_name">Tap to Unhide Name</string>
+    <string name="ui_always_yours_tap_to_hide">Always yours! (Tap to hide)</string>
+    <string name="ui_to_the_love_of_my_life">To the love of my life,</string>
+    <string name="ui_a_little_guide_for_you_how_to_play">A Little Guide for You (How to Play)</string>
+    <string name="ui_street_food_date_our_food_stall">Street Food Date (Our Food Stall)</string>
+    <string name="ui_double_click_secret_whispers">Double-Click Secret Whispers</string>
+    <string name="ui_cozy_couple_hug">Cozy Couple Hug</string>
+    <string name="ui_interactive_world_touches">Interactive World Touches</string>
+    <string name="ui_atmosphere_and_relaxing_melodies">Atmosphere and Relaxing Melodies</string>
+    <string name="ui_love_letters_and_keepsakes">Love Letters and Keepsakes</string>
+    <string name="ui_take_me_to_street_food_date">Take Me to Street Food Date!</string>
+    <string name="ui_secret_love_letters">Secret Love Letters</string>
+    <string name="ui_heartfelt_words_left_for_each_other">Heartfelt words left for each other</string>
+    <string name="ui_write_secret_letter">Write Secret Letter</string>
+    <string name="ui_your_message">Your Message</string>
+    <string name="ui_write_something_sweet_that_will_make_the">Write something sweet that will make them smile...</string>
+    <string name="ui_from">From:</string>
+    <string name="ui_cancel">Cancel</string>
+    <string name="ui_send_to_mailbox">Send to Mailbox</string>
+    <string name="ui_tiny_us">Tiny Us</string>
+    <string name="ui_toggle_audio">Toggle Audio</string>
+    <string name="ui_music_box_earphones">Music Box &amp; Earphones</string>
+    <string name="ui_random_scene">Random Scene</string>
+    <string name="ui_settings">Settings</string>
+    <string name="ui_tap_characters_cottage_tree_sky_or_mailb">Tap characters, cottage, tree, sky, or mailbox to explore</string>
+    <string name="ui_capture_tiny_moment_long_press_for_galle">Capture Tiny Moment (Long press for Gallery)</string>
+    <string name="ui_our_keepsakes">Our Keepsakes</string>
+    <string name="ui_memories_captured_in_our_tiny_world">Memories captured in our tiny world</string>
+    <string name="ui_add_our_memory">Add Our Memory</string>
+    <string name="ui_memory_title">Memory Title</string>
+    <string name="ui_e_g_rainy_day_cocoa">e.g. Rainy Day Cocoa</string>
+    <string name="ui_date_season">Date / Season</string>
+    <string name="ui_e_g_autumn_afternoon">e.g. Autumn Afternoon</string>
+    <string name="ui_sweet_note">Sweet Note</string>
+    <string name="ui_what_made_this_moment_special">What made this moment special?</string>
+    <string name="ui_select_icon">Select Icon:</string>
+    <string name="ui_save">Save</string>
+    <string name="ui_vinyl_rotation">vinyl_rotation</string>
+    <string name="ui_music_box">Music Box</string>
+    <string name="ui_listening_together">listening together</string>
+    <string name="ui_earphones">Earphones</string>
+    <string name="ui_mp3">MP3</string>
+    <string name="ui_previous_song">Previous Song</string>
+    <string name="ui_play_pause">Play/Pause</string>
+    <string name="ui_next_song">Next Song</string>
+    <string name="ui_playlist">PLAYLIST</string>
+    <string name="ui_heart">Heart</string>
+    <string name="ui_welcome_to_tiny_us">Welcome to Tiny Us</string>
+    <string name="ui_a_cozy_quiet_world_made_just_for_the_two">A cozy, quiet world made just for the two of you.</string>
+    <string name="ui_special_anniversary_date">Special Anniversary Date</string>
+    <string name="ui_passcode_e_g_love">Passcode (e.g. LOVE)</string>
+    <string name="ui_private_message_for_your_love">Private message for your love</string>
+    <string name="ui_begin_our_journey">Begin Our Journey</string>
+    <string name="ui_confirm">Confirm</string>
+    <string name="ui_flash_alpha">flash_alpha</string>
+    <string name="ui_card_offset">card_offset</string>
+    <string name="ui_save_to_device">Save to Device</string>
+    <string name="ui_memories">Memories</string>
+    <string name="ui_done">Done</string>
+    <string name="ui_delete_memory">Delete memory</string>
+    <string name="ui_back">Back</string>
+    <string name="ui_delete">Delete</string>
+    <string name="ui_polaroid_memories">Polaroid Memories</string>
+    <string name="ui_your_album_is_waiting">Your album is waiting</string>
+    <string name="ui_tap_the_heart_button_anytime_to_ncapture">Tap the heart button anytime to\ncapture a cozy Polaroid moment</string>
+    <string name="ui_tiny_date_adventures">Tiny Date Adventures</string>
+    <string name="ui_real_world_moments_to_experience_togethe">Real-world moments to experience together</string>
+    <string name="ui_all">All</string>
+    <string name="ui_cherished_memory_unlocked_in_our_tiny_us">Cherished memory unlocked in our Tiny Us world</string>
+    <string name="ui_asynchronous_progress">Asynchronous progress:</string>
+    <string name="ui_complete_together">Complete Together</string>
+    <string name="ui_skip">Skip</string>
+    <string name="ui_accept_adventure">Accept Adventure</string>
+    <string name="ui_daily_tiny_moment">Daily Tiny Moment</string>
+    <string name="ui_one_gentle_reflection_for_both_of_you_to">One gentle reflection for both of you today</string>
+    <string name="ui_write_your_thoughts">Write your thoughts...</string>
+    <string name="ui_save_our_daily_moment">Save Our Daily Moment</string>
+    <string name="ui_two_person_mini_games">Two-Person Mini-Games</string>
+    <string name="ui_playful_1_minute_relationship_moments">Playful 1-minute relationship moments</string>
+    <string name="ui_reveal_answers">Reveal Answers</string>
+    <string name="ui_next_question">Next Question</string>
+    <string name="ui_shared_mood">Shared Mood</string>
+    <string name="ui_a_gentle_whisper_of_how_you_feel_today">A gentle whisper of how you feel today</string>
+    <string name="ui_long_distance_signals">Long-Distance Signals</string>
+    <string name="ui_send_tender_asynchronous_love_across_the">Send tender asynchronous love across the miles</string>
+    <string name="ui_choose_a_signal_to_send">Choose a signal to send:</string>
+    <string name="ui_add_a_warm_note_optional">Add a warm note (optional)...</string>
+    <string name="ui_send_signal">Send Signal</string>
+    <string name="ui_recent_signals_history">Recent Signals History:</string>
+    <string name="ui_no_signals_yet_send_your_first_signal_to">No signals yet. Send your first signal to unlock the Origami Heart!</string>
+    <string name="ui_room_customizer">Room Customizer</string>
+    <string name="ui_choose_a_scene">Choose a Scene</string>
+    <string name="ui_surprise_me_random_scene">Surprise Me (Random Scene)</string>
+    <string name="ui_tiny_us_settings">Tiny Us Settings</string>
+    <string name="ui_our_world">Our World</string>
+    <string name="ui_names_and_special_dates_for_your_story_t">Names and special dates for your story together</string>
+    <string name="ui_anniversary_date_yyyy_mm_dd">Anniversary Date (YYYY-MM-DD)</string>
+    <string name="ui_yyyy_mm_dd">YYYY-MM-DD</string>
+    <string name="ui_characters_wardrobe">Characters &amp; Wardrobe</string>
+    <string name="ui_sweaters_hoodies_cute_ribbons_for_both_c">Sweaters, hoodies &amp; cute ribbons for both characters</string>
+    <string name="ui_cottage_wardrobe">Cottage Wardrobe</string>
+    <string name="ui_hoodies_outfits">Hoodies &amp; Outfits</string>
+    <string name="ui_atmosphere_sky">Atmosphere &amp; Sky</string>
+    <string name="ui_sync_with_the_real_sky_or_set_an_intimat">Sync with the real sky or set an intimate mood</string>
+    <string name="ui_sky_atmosphere">Sky &amp; Atmosphere:</string>
+    <string name="ui_sounds_music">Sounds &amp; Music</string>
+    <string name="ui_gentle_music_box_lullabies_peaceful_natu">Gentle music box lullabies &amp; peaceful nature ambience</string>
+    <string name="ui_cozy_ambient_lullaby_audio">Cozy Ambient Lullaby &amp; Audio</string>
+    <string name="ui_memories_keepsakes">Memories &amp; Keepsakes</string>
+    <string name="ui_your_love_notes_special_days_polaroid_mo">Your love notes, special days &amp; polaroid moments</string>
+    <string name="ui_love_notes">Love Notes</string>
+    <string name="ui_tiny_moments_gallery">Tiny Moments Gallery</string>
+    <string name="ui_couple_activities_connection">Couple Activities &amp; Connection</string>
+    <string name="ui_adventures_reflections_mini_games_long_d">Adventures, reflections, mini-games &amp; long-distance signals</string>
+    <string name="ui_date_adventures">Date Adventures</string>
+    <string name="ui_daily_moment">Daily Moment</string>
+    <string name="ui_mini_games">Mini-Games</string>
+    <string name="ui_tiny_care">Tiny Care</string>
+    <string name="ui_gentle_wholesome_offline_check_ins_for_e">Gentle, wholesome offline check-ins for each other</string>
+    <string name="ui_notification_permission_is_needed_so_tin">Notification permission is needed so Tiny Care can deliver quiet offline reminders.</string>
+    <string name="ui_quiet_hours_11_00_pm_7_00_am_sleep_windo">Quiet hours: 11:00 PM - 7:00 AM (sleep window)</string>
+    <string name="ui_remind_me_about">Remind me about:</string>
+    <string name="ui_send_preview_reminder">Send preview reminder</string>
+    <string name="ui_preview_reminder_does_not_count_toward_d">Preview reminder does not count toward daily frequency or message history.</string>
+    <string name="ui_appearance_controls">Appearance &amp; Controls</string>
+    <string name="ui_frosted_glassmorphism_intensity_for_butt">Frosted glassmorphism intensity for buttons</string>
+    <string name="ui_button_glassmorphism">Button Glassmorphism</string>
+    <string name="ui_adjust_the_frosted_translucency_and_shin">Adjust the frosted translucency and shine of buttons</string>
+    <string name="ui_live_preview">Live Preview</string>
+    <string name="ui_clear_subtle_10" formatted="false">Clear / Subtle (10%)</string>
+    <string name="ui_frosted_100" formatted="false">Frosted (100%)</string>
+    <string name="ui_world_privacy">World &amp; Privacy</string>
+    <string name="ui_scenes_exploration_and_offline_privacy_g">Scenes exploration and offline privacy guarantee</string>
+    <string name="ui_select_scene">Select Scene</string>
+    <string name="ui_replay_scene">Replay Scene</string>
+    <string name="ui_our_special_calendar">Our Special Calendar</string>
+    <string name="ui_tap_to_view_today_s_memory">Tap to view today's memory</string>
+    <string name="ui_previous_month">Previous Month</string>
+    <string name="ui_jump_to_today">Jump to Today</string>
+    <string name="ui_next_month">Next Month</string>
+    <string name="ui_moments">Moments</string>
+    <string name="ui_birthdays">Birthdays</string>
+    <string name="ui_next_meet">Next Meet</string>
+    <string name="ui_special">Special</string>
+    <string name="ui_close_scrapbook">Close Scrapbook</string>
+    <string name="ui_today">TODAY</string>
+    <string name="ui_you_re_finally_together_again">You're finally together again.</string>
+    <string name="ui_coming_in">Coming in...</string>
+    <string name="ui_heartscale">heartScale</string>
+    <string name="ui_charbob">charBob</string>
+    <string name="ui_a_little_place_for_you_and_me">A little place for you and me</string>
+    <string name="ui_entering_our_cozy_world">Entering our cozy world...</string>
+    <string name="ui_tap_anywhere_to_skip">Tap anywhere to skip</string>
+    <string name="ui_today_s_tiny_moment">Today's Tiny Moment</string>
+    <string name="ui_shinesweep">shineSweep</string>
+    <string name="ui_shineglow">shineGlow</string>
+    <string name="ui_day_scale">day_scale</string>
+    <string name="ui_tap_to_view_our_live_love_clock">Tap to view our live love clock</string>
+    <string name="ui_previous_scene">Previous scene</string>
+    <string name="ui_next_scene">Next scene</string>
+    <string name="ui_watch_scene">Watch Scene</string>
+    <string name="ui_our_time">OUR TIME</string>
+    <string name="ui_together_since">Together since</string>
+    <string name="ui_outfits_accessories_for_both_of_you">Outfits &amp; accessories for both of you</string>
+    <string name="ui_accessories">Accessories</string>
+    <string name="ui_hoodies_only">Hoodies Only</string>
+    <string name="ui_hoodie">HOODIE</string>
+    <string name="ui_wearing_now">Wearing Now</string>
+    <string name="ui_wear_outfit">Wear Outfit</string>
+    <string name="ui_close_wardrobe">Close Wardrobe</string>
+    <string name="scene_is_ready_for_a_cozy_evening">%1$s is ready for a cozy evening.</string>
+    <string name="scene_for_you_always">For you, always</string>
+    <string name="scene_see_that_star_that_is_ours">See that star? That is ours</string>
+    <string name="scene_hey_that_is_mine">Hey! That is mine!</string>
+    <string name="scene_you_little_thief">You little thief</string>
+    <string name="scene_so_yummy_though">So yummy though</string>
+    <string name="scene_come_lets_rest_a_while">Come, lets rest a while</string>
+    <string name="scene_the_lanterns_are_so_beautiful_tonight">The lanterns are so beautiful tonight</string>
+    <string name="scene_look_at_the_lanterns">Look at the lanterns</string>
+    <string name="scene_see_those_two_stars">See those two stars?</string>
+    <string name="scene_the_two_hearts_constellation_just_like_u">The Two Hearts constellation — just like us</string>
+    <string name="scene_that_is_us_up_there">That is us up there!</string>
+    <string name="scene_first_momo_for_you">First momo for you</string>
+    <string name="scene_fresh_and_hot_just_for_my_love">Fresh and hot, just for my love</string>
+    <string name="scene_so_yummy">So yummy!</string>
+    <string name="scene_not_too_fast">Not too fast!</string>
+    <string name="scene_hold_on_tight">Hold on tight!</string>
+    <string name="scene_racing_down_the_open_road">Racing down the open road</string>
+    <string name="scene_dance_with_me">Dance with me?</string>
+    <string name="scene_the_record_player_hums_softly">The record player hums softly</string>
+    <string name="scene_i_love_u">i love u %1$s</string>
+    <string name="scene_forever_and_always">%1$s &amp; %2$s - Forever and always</string>
+    <string name="scene_for_you">For you</string>
+    <string name="scene_just_being_here_with_you_is_my_favorite">Just being here with you is my favorite place.</string>
+    <string name="scene_caught_you_you_can_have_a_taste">Caught you! ...You can have a taste</string>
+    <string name="scene_drifting_off_to_sleep_as_midnight_falls">Drifting off to sleep as midnight falls...</string>
+    <string name="scene_sweet_dreams_my_love">Sweet dreams, my love.</string>
+    <string name="scene_morning_light_brings_another_day_with_yo">Morning light brings another day with you.</string>
+    <string name="scene_bright_midday_sunshine_streams_through_o">Bright midday sunshine streams through our window.</string>
+    <string name="scene_golden_hour_twilight_peaceful_evening_to">Golden hour twilight — peaceful evening together.</string>
+    <string name="scene_wherever_we_go_as_long_as_it_s_together">Wherever we go, as long as it's together.</string>
+    <string name="scene_i_love_you_just_wanted_to_look_at_you">I love you. Just wanted to look at you.</string>
+    <string name="scene_welcome_to_our_cozy_street_food_stall">Welcome to our cozy street food stall!</string>
+    <string name="scene_steaming_hot_momos_with_extra_spicy_chut">Steaming hot momos with extra spicy chutney!</string>
+    <string name="scene_everything_tastes_sweeter_with_you">Everything tastes sweeter with you.</string>
+    <string name="scene_evening_scooter_ride_together_through_th">Evening scooter ride together through the glowing city</string>
+    <string name="scene_holding_you_forever_my_love">Holding you forever, my love.</string>
+    <string name="scene_hold_tight_the_scooter_is_fast_hehe">Hold tight %1$s! The scooter is fast hehe!</string>
+    <string name="scene_midnight_in_our_cozy_loft">Midnight in our cozy loft...</string>
+    <string name="scene_it_s_so_peaceful_up_here_with_you">It's so peaceful up here with you.</string>
+    <string name="scene_my_favorite_place_in_the_whole_world">My favorite place in the whole world.</string>
+    <string name="scene_a_tiny_flower_just_for_you">A tiny flower just for you.</string>
+    <string name="scene_extra_spicy_red_chutney_laughs_happily">Extra spicy red chutney! %1$s laughs happily.</string>
+    <string name="scene_coming_closer_to_you">Coming closer to you!</string>
+    <string name="scene_hey_gorgeous">Hey gorgeous!</string>
+    <string name="scene_my_favorite_person_in_the_world">My favorite person in the world.</string>
+    <string name="scene_you_make_my_whole_world_brighter">You make my whole world brighter.</string>
+    <string name="scene_still_completely_head_over_heels_for_you">Still completely head over heels for you.</string>
+    <string name="scene_getting_closer_to_you">Getting closer to you!</string>
+    <string name="scene_my_heart_feels_so_full_with_you">My heart feels so full with you.</string>
+    <string name="scene_warmest_cuddles_only_with_you">Warmest cuddles only with you.</string>
+    <string name="scene_forever_by_your_side">Forever by your side.</string>
+    <string name="scene_always_safe_in_your_arms">Always safe in your arms.</string>
+    <string name="scene_spinning_around_with_my_whole_world">Spinning around with my whole world.</string>
+    <string name="scene_listening_to_your_heartbeat">Listening to your heartbeat...</string>
+    <string name="scene_my_whole_world_right_here">My whole world right here.</string>
+    <string name="scene_holding_you_close">Holding you close.</string>
+    <string name="scene_cooking_with_love_sneaks_a_taste">Cooking with love — %1$s sneaks a taste!</string>
+    <string name="scene_offers_a_warm_spoonful_to">%1$s offers a warm spoonful to %2$s.</string>
+    <string name="scene_playfully_steals_a_taste_before_it_s_rea">%1$s playfully steals a taste before it's ready!</string>
+    <string name="scene_warm_cookies_baking_golden_inside_the_ov">Warm cookies baking golden inside the oven!</string>
+    <string name="scene_splashing_fresh_water_washing_veggies_an">Splashing fresh water — washing veggies and tea cups!</string>
+    <string name="scene_pulling_up_two_chairs_for_warm_tea_and_h">Pulling up two chairs for warm tea and honest talks.</string>
+    <string name="scene_mochi_stopped_to_get_your_love">Mochi stopped to get your love!</string>
+    <string name="scene_mochi_is_purring_happily">Mochi is purring happily!</string>
+    <string name="scene_mochi_wants_gentle_belly_rubs">Mochi wants gentle belly rubs!</string>
+    <string name="scene_mochi_pounces_playfully">Mochi pounces playfully!</string>
+    <string name="scene_mochi_is_trotting_right_beside_you">Mochi is trotting right beside you!</string>
+    <string name="scene_mochi_curled_up_for_a_warm_snooze">Mochi curled up for a warm snooze.</string>
+    <string name="scene_is_now_wearing_the_looking_lovely">%1$s is now wearing the %2$s! Looking lovely!</string>
+    <string name="scene_took_off_the_accessory">%1$s took off the accessory.</string>
+    <string name="scene_is_now_wearing_the">%1$s is now wearing the %2$s!</string>
+    <string name="scene_is_now_wearing_the_looking_wonderful">%1$s is now wearing the %2$s! Looking wonderful!</string>
+    <string name="scene_mochi_is_still_enjoying_the_last_little">Mochi is still enjoying the last little treat.</string>
+    <string name="scene_a_crunchy_little_treat_drops_for_mochi">A crunchy little treat drops for Mochi!</string>
+    <string name="scene_mochi_munches_happily_with_a_swishy_tail">Mochi munches happily with a swishy tail!</string>
+    <string name="scene_a_tiny_heart_in_the_latte_foam_made_just">A tiny heart in the latte foam, made just for you.</string>
+    <string name="scene_barista_leo_brings_a_fresh_warm_croissan">Barista Leo brings a fresh warm croissant</string>
+    <string name="scene_a_little_heart_fogs_the_rainy_window">A little heart fogs the rainy window.</string>
+    <string name="scene_barista_leo_fresh_espresso_brewing_extra">Barista Leo: 'Fresh espresso brewing! Extra warm love for you two.'</string>
+    <string name="scene_today_s_specials_1_caramel_cloud_latte_2">Today's Specials: 1. Caramel Cloud Latte 2. Warm Croissant 3. Strawberry Macaron</string>
+    <string name="scene_boba_the_cafe_pup_wags_his_tail_and_naps">Boba the cafe pup wags his tail and naps happily beside Mochi</string>
+    <string name="scene_a_friendly_neighbor_strolls_by_with_an_u">A friendly neighbor strolls by with an umbrella through the rain</string>
+    <string name="scene_raindrops_patter_softly_on_the_glass_roo">Raindrops patter softly on the glass roof.</string>
+    <string name="scene_a_cool_morning_mist_curls_through_the_gr">A cool morning mist curls through the greenhouse.</string>
+    <string name="scene_roasting_sweet_golden_marshmallows_over">Roasting sweet golden marshmallows over the crackling campfire embers</string>
+    <string name="scene_strumming_a_quiet_acoustic_melody_beneat">Strumming a quiet acoustic melody beneath the pine trees and starlight</string>
+    <string name="scene_mochi_stretches_and_purrs_on_the_cozy_pl">Mochi stretches and purrs on the cozy plaid camp blanket</string>
+    <string name="scene_still_working_on_these_cones">Still working on these cones!</string>
+    <string name="scene_two_strawberry_cones_from_the_cart_one_f">Two strawberry cones from the cart, one for each of you</string>
+    <string name="scene_grandpa_bao_hm_oh_i_was_only_resting_my">Grandpa Bao: 'Hm? Oh! I was only resting my eyes.'</string>
+    <string name="scene_grandpa_bao_shh_something_s_nibbling">Grandpa Bao: 'Shh… something's nibbling.'</string>
+    <string name="scene_grandpa_bao_easy_now_easy">Grandpa Bao: 'Easy now, easy…'</string>
+    <string name="scene_a_message_in_a_bottle">A message in a bottle: "%1$s"</string>
+    <string name="scene_the_lighthouse_sweeps_its_beam_across_th">The lighthouse sweeps its beam across the dark water</string>
+    <string name="scene_a_low_foghorn_hums_across_the_bay_and_th">A low foghorn hums across the bay, and the gulls take off</string>
+    <string name="scene_clink_through_the_telescope_dolphins_lea">Clink! Through the telescope: dolphins, leaping in the waves!</string>
+    <string name="scene_toot_toot_the_little_sailboat_waves_its">Toot toot! The little sailboat waves its flag back at you</string>
+    <string name="scene_pinchy_the_crab_scuttles_off_sideways_an">Pinchy the crab scuttles off sideways, and Mochi gives chase!</string>
+    <string name="scene_grandpa_bao_hey_that_s_my_bait_mochi">Grandpa Bao: 'Hey! That's my bait, Mochi!'</string>
+    <string name="scene_pip_stole_the_ice_cream">Pip stole the ice cream!!</string>
+    <string name="scene_grandpa_bao_go_on_share_a_cone_with_your">Grandpa Bao: 'Go on, share a cone with your sweetheart!'</string>
+    <string name="scene_one_cone_two_of_us">One cone, two of us?</string>
+    <string name="scene_that_bird">That bird!!</string>
+    <string name="scene_grandpa_bao_told_you_a_criminal">Grandpa Bao: 'Told you. A criminal.'</string>
+    <string name="scene_points_out_to_sea_dolphins">%1$s points out to sea: dolphins!</string>
+    <string name="scene_just_the_waves_the_breeze_and_the_two_of">Just the waves, the breeze, and the two of you</string>
+    <string name="scene_don_t_even_think_about_it_pip">Don't even think about it, Pip.</string>
+    <string name="scene_scooter_road_trip_with_my_favourite_pers">Scooter road trip with my favourite person</string>
+    <string name="scene_holding_tight_together_on_our_evening_ri">Holding tight together on our evening ride</string>
+    <string name="scene_the_temple_in_the_distance_glows_in_the">The temple in the distance glows in the evening light</string>
+    <string name="scene_entering_our_cozy_cottage">Entering our cozy cottage.</string>
+    <string name="scene_cottage_living_room_warm_couch_and_memor">Cottage Living Room - Warm couch and memories.</string>
+    <string name="scene_cottage_bedroom_loft_stargazing_under_th">Cottage Bedroom &amp; Loft - Stargazing under the roof.</string>
+    <string name="scene_stepping_back_out_into_the_fresh_meadow">Stepping back out into the fresh meadow.</string>
+    <string name="scene_you_draw_in_the_fresh_snow_maybe_a_littl">You draw in the fresh snow. Maybe a little heart?</string>
+    <string name="scene_splash_perfect_puddle_jumping_weather">Splash! Perfect puddle-jumping weather.</string>
+    <string name="scene_caught_together">%1$s %2$s caught together</string>
+    <string name="scene_the_snowman_wobbles_happily_it_looks_a_b">The snowman wobbles happily. It looks a bit like both of you.</string>
+    <string name="scene_the_snowman_wobbles_catch_a_few_more_sno">The snowman wobbles. Catch a few more snowflakes to finish it!</string>
+    <string name="scene_a_rainbow_after_the_rain_make_a_wish_on">A rainbow after the rain. Make a wish on it together.</string>
+    <string name="scene_weather">Weather: %1$s</string>
+    <string name="scene_constellation">Constellation: %1$s - %2$s</string>
+    <string name="scene_is_thinking_of_right_now">%1$s is thinking of %2$s right now</string>
+    <string name="scene_stay_right_here_with_me">Stay right here with me...</string>
+    <string name="scene_never_letting_go">Never letting go.</string>
+    <string name="scene_wrapped_together_under_our_warm_quilt">Wrapped together under our warm quilt.</string>
+    <string name="scene_you_are_my_entire_world">You are my entire world.</string>
+    <string name="scene_always_and_forever">Always and forever.</string>
+    <string name="scene_look_the_moon_is_so_luminous_tonight">Look, the moon is so luminous tonight!</string>
+    <string name="scene_not_as_radiant_as_you">Not as radiant as you.</string>
+    <string name="scene_turntable_paused">Turntable paused.</string>
+    <string name="scene_vinyl_needle_drops_warm_cozy_melodies_pl">Vinyl needle drops... warm cozy melodies play.</string>
+    <string name="scene_warm_amber_lamp_lights_up_the_loft">Warm amber lamp lights up the loft.</string>
+    <string name="scene_moonlight_only_romantic_midnight_ambienc">Moonlight only... romantic midnight ambience.</string>
+    <string name="scene_mochi_purrs_warmly_on_the_sofa_blanket">Mochi purrs warmly on the sofa blanket.</string>
+    <string name="scene_mochi_stretches_and_rolls_over_on_the_qu">Mochi stretches and rolls over on the quilt!</string>
+    <string name="scene_mochi_curled_up_for_a_warm_snooze_on_the">Mochi curled up for a warm snooze on the couch.</string>
+    <string name="scene_lamp_on_warm_amber_light_fills_the_room">Lamp on — warm amber light fills the room.</string>
+    <string name="scene_lamp_off_time_to_drift_away_together">Lamp off — time to drift away together.</string>
+    <string name="scene_lit_the_lavender_soy_candle_warm_calming">Lit the lavender soy candle... warm, calming scent fills the room</string>
+    <string name="scene_blew_out_the_candle_with_a_gentle_breath">Blew out the candle with a gentle breath. Time to rest.</string>
+    <string name="scene_whistling_teakettle_fresh_hot_tea_steepi">Whistling teakettle! Fresh hot tea steeping for both of us</string>
+    <string name="scene_snuggling_warm_under_the_chunky_knit_thr">Snuggling warm under the chunky knit throw together</string>
+    <string name="scene_the_crystalline_porch_wind_chime_sings_i">The crystalline porch wind chime sings in the breeze</string>
+    <string name="scene_mochi_pounces_on_the_feather_wand_with_p">Mochi pounces on the feather wand with pure joy!</string>
+    <string name="scene_watering_the_tender_green_leaves_dewdrop">Watering the tender green leaves... dewdrops sparkle!</string>
+    <string name="scene_a_shooting_star_crossed_the_night_sky_ma">A shooting star crossed the night sky! Made a quiet wish for us</string>
+    <string name="scene_mochi_settled_cozily_right_here">Mochi settled cozily right here.</string>
+    <string name="scene_auto_talk_cloud_mochi">That cloud looks a bit like Mochi.</string>
+    <string name="scene_auto_talk_happy_now">I'm really happy right now.</string>
+    <string name="scene_auto_talk_keep_you">Remind me to keep you forever.</string>
+    <string name="scene_auto_talk_what_next">What should we do next?</string>
+    <string name="scene_auto_talk_thinking_of_you">I was just thinking about you.</string>
+    <string name="scene_auto_talk_stay_like_this">Let's stay like this a little longer.</string>
+    <string name="scene_auto_talk_tea_later">Tea later? I'll make it.</string>
+    <string name="scene_auto_talk_your_laugh">I love your laugh, you know.</string>
+    <string name="scene_auto_talk_snow_nose">Your nose is turning pink.</string>
+    <string name="scene_auto_talk_petal_hair">A petal landed in your hair.</string>
+    <string name="scene_auto_talk_stars_closer">The stars look closer tonight.</string>
+    <string name="scene_auto_rain_stay_close">Stay under the umbrella with me.</string>
+    <string name="scene_auto_reply_me_too">Me too.</string>
+    <string name="scene_auto_reply_always">Always.</string>
+    <string name="scene_auto_reply_silly">Silly.</string>
+    <string name="scene_auto_reply_okay">Okay!</string>
+    <string name="scene_auto_reply_mhm">Mm-hm.</string>
+    <string name="scene_auto_pet_mochi_soft">Mochi, you're so soft.</string>
+    <string name="scene_auto_rare_flower_gift">%1$s picks a little flower for %2$s.</string>
+    <string name="scene_auto_rare_shooting_star">A shooting star! You both make a wish.</string>
+    <string name="scene_auto_rare_doze_off">%1$s dozes off right next to %2$s.</string>
+    <string name="scene_auto_rare_dance">A little happy dance, just because.</string>
+    <string name="scene_auto_found_flower">%1$s found a little wildflower.</string>
+    <string name="scene_auto_found_flower_for">%1$s found a little wildflower and tucks it behind %2$s's ear.</string>
+    <string name="scene_auto_found_leaf">%1$s found a perfect red leaf for the keepsake box.</string>
+    <string name="scene_auto_found_note">%1$s found a folded note: "%2$s"</string>
+    <string name="scene_auto_found_mochi_toy">%1$s found Mochi's lost toy mouse!</string>
+    <string name="scene_auto_found_shell">%1$s found a tiny pink seashell.</string>
+    <string name="scene_auto_found_pebble">%1$s found a pebble that sparkles like a star.</string>
+    <string name="scene_auto_note_ordinary_days">You make ordinary days feel special.</string>
+    <string name="scene_auto_note_under_stars">Meet me under the stars tonight.</string>
+    <string name="scene_auto_note_favorite_person">Thank you for being my favorite person.</string>
+    <string name="scene_auto_note_choose_you">I would choose you again. Every time.</string>
+    <string name="scene_auto_rare_mochi_zoomies">Mochi suddenly zooms off for no reason at all.</string>
+    <string name="ui_letter_signoff">%1$s\n\nForever yours,\n%2$s</string>
+    <string name="ui_note_from">From %1$s</string>
+    <string name="ui_weather_desc">Weather: %1$s</string>
+    <string name="ui_unlocks_in_tiny_home">Unlocks: %1$s in Tiny Home</string>
+    <string name="ui_partner_reflection">%1$s's reflection:</string>
+    <string name="ui_partner_choice">%1$s's choice:</string>
+    <string name="ui_partner_feeling">%1$s's feeling:</string>
+    <string name="ui_signal_from">%1$s from %2$s</string>
+    <string name="ui_calendar_subtitle">%1$s &amp; %2$s • Precious Moments</string>
+    <string name="ui_today_prefix">TODAY • %1$s</string>
+    <string name="ui_splash_for_you">for you %1$s</string>
+    <string name="ui_day_of_tiny_us">Day %1$d of Tiny Us</string>
+    <string name="ui_day_number">Day %1$d</string>
+    <string name="ui_world_description">%1$s and %2$s: %3$s. Tap them, the things around them, or the sky.</string>
+    <plurals name="ui_song_count">
+        <item quantity="one">%1$d song</item>
+        <item quantity="other">%1$d songs</item>
+    </plurals>
+    <plurals name="ui_countdown_days">
+        <item quantity="one">%1$d DAY</item>
+        <item quantity="other">%1$d DAYS</item>
+    </plurals>
+    <plurals name="ui_years">
+        <item quantity="one">%1$d year</item>
+        <item quantity="other">%1$d years</item>
+    </plurals>
+    <plurals name="ui_months">
+        <item quantity="one">%1$d month</item>
+        <item quantity="other">%1$d months</item>
+    </plurals>
+    <plurals name="ui_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="ui_total_days">
+        <item quantity="one">%1$s day</item>
+        <item quantity="other">%1$s days</item>
+    </plurals>
+    <string name="ui_saved_to_photos">Saved to Photos</string>
+    <string name="ui_saved">Saved</string>
+    <string name="ui_no_moments_captured_yet">No moments captured yet</string>
+    <string name="ui_gift_hint_0">Tied with a golden ribbon... Tap 5 times to open!</string>
+    <string name="ui_gift_hint_1">Untying the ribbon... (1/5)</string>
+    <string name="ui_gift_hint_2">Loosening the golden knot... (2/5)</string>
+    <string name="ui_gift_hint_3">Something made specially for you inside! (3/5)</string>
+    <string name="ui_gift_hint_4">Almost open! Just 1 more tap! (4/5)</string>
+    <string name="ui_gift_hint_5">Opening with love!</string>
+    <string name="ui_gift_your_favorite_person">Your Favorite Person</string>
+    <string name="ui_gift_letter_default">I built this little digital home so we can always share cozy moments together, no matter where we are. Every single pixel, every melody, and every little secret was crafted with all my love, just for you.</string>
+    <string name="ui_gift_guide_0">Go on a street food date at our cozy stall! Watch the couple share steaming bites. Tap the steamer to puff steam, tap the sign for neon stars, and tap the spicy dip!</string>
+    <string name="ui_gift_guide_1">Double-tap on either character to hear them jump and whisper sweet affectionate secrets to each other!</string>
+    <string name="ui_gift_guide_2">Tap right between both characters to make them wrap in a sweet warm hug with a fountain of floating hearts!</string>
+    <string name="ui_gift_guide_3">Tap the sky for shooting stars at night, or fluffy clouds by day. Tap meadow flowers to blow swirling petals. Tap the big tree to shower drifting leaves. Tap our sleeping cat to hear him purr! Tap the streetlamp at night to toggle cozy light.</string>
+    <string name="ui_gift_guide_4">Switch skies anytime (Day, Sunset, Starry Night) and toggle soothing music box lullabies whenever you want to relax.</string>
+    <string name="ui_gift_guide_5">Write secret letters in our mailbox that stay saved forever, and view our days together and memories!</string>
+    <string name="ui_completed">Completed</string>
+    <string name="ui_active">Active</string>
+    <string name="ui_skipped">Skipped</string>
+    <string name="ui_available">Available</string>
+    <string name="ui_reflections_shared">Both reflections shared &amp; unlocked on Bedside Notepad</string>
+    <string name="ui_reflections_private">Reflections preserved privately until both share</string>
+    <string name="ui_match_made_in_heaven">Match Made in Heaven!</string>
+    <string name="ui_playful_perspectives">Playful Perspectives!</string>
+    <string name="ui_share_with_each_other">Share With Each Other</string>
+    <string name="ui_save_our_moods">Save Our Moods</string>
+    <string name="ui_shared">Shared</string>
+    <string name="ui_private">Private</string>
+    <string name="ui_sounds_on">Gentle music box sounds on</string>
+    <string name="ui_sounds_muted">Sounds muted</string>
+    <string name="ui_tiny_care_description">Gentle, wholesome offline reminders</string>
+    <string name="ui_room_details_loft">Choose the little details in your loft.</string>
+    <string name="ui_room_details_living_room">Choose the little details in your living room.</string>
+    <string name="ui_room_details_list">Rugs · bedding · fairy lights · coffee mugs</string>
+    <string name="ui_hide_secret_note">Hide Secret Keepsake Note</string>
+    <string name="ui_add_secret_note">+ Add Secret Keepsake Note (Optional)</string>
+    <string name="ui_customize_room">Customize room</string>
+    <string name="ui_golden_bloom">A golden bloom sparkles in your garden.</string>
+    <string name="ui_dream_theme_japan">Japan</string>
+    <string name="ui_dream_theme_aurora">Aurora</string>
+    <string name="ui_dream_theme_ocean">Ocean</string>
+    <string name="ui_dream_theme_flying">Flying</string>
+    <string name="ui_dream_theme_stars">Stars</string>
+    <string name="ui_dream_theme_forest">Forest</string>
+    <string name="ui_dream_theme_cozy">Cozy</string>
+    <string name="ui_dream_theme_rain">Rain</string>
+    <string name="ui_dream_theme_city">City</string>
+    <string name="ui_dream_theme_sweet">Sweet</string>
+    <string name="ui_dream_theme_dream">Dream</string>
+    <string name="ui_playing">Playing</string>
+    <string name="ui_paused">Paused</string>
+    <string name="ui_selected">Selected</string>
+    <string name="ui_keepsake_subtitle_default">A keepsake from the heart</string>
+    <string name="ui_keepsake_body_default">Not in money or gold,\nbut in endless love, quiet cuddles,\nand a heart that belongs\nentirely to you.</string>
+    <string name="ui_new_bloom">A %1$s bloomed in your garden.</string>
+    <string name="ui_dream_empty_error">Please write a few words about your dream first.</string>
+    <plurals name="ui_moments_captured">
+        <item quantity="one">%1$d moment captured</item>
+        <item quantity="other">%1$d moments captured</item>
+    </plurals>
+    <string name="wardrobe_strawberry_cream_sundress">Strawberry Cream Sundress</string>
+    <string name="wardrobe_signature_classic">Signature Classic</string>
+    <string name="wardrobe_soft_blush_pink_sweater_and_rosy_p">Soft blush-pink sweater and rosy pleated skirt. The timeless outfit %1$s fell in love with.</string>
+    <string name="wardrobe_lavender_dream_wrap_dress">Lavender Dream Wrap Dress</string>
+    <string name="wardrobe_garden_stroll">Garden Stroll</string>
+    <string name="wardrobe_delicate_lilac_petals_woven_into_f">Delicate lilac petals woven into flowing silk. Smells like blooming lavender and gentle morning breezes.</string>
+    <string name="wardrobe_emerald_velvet_romance">Emerald Velvet Romance</string>
+    <string name="wardrobe_candlelit_evening">Candlelit Evening</string>
+    <string name="wardrobe_deep_forest_emerald_velvet_with_sh">Deep forest emerald velvet with shimmering dark green folds. Made for rooftop starlight and warm slow dances.</string>
+    <string name="wardrobe_lemon_sunshine_picnic_dress">Lemon Sunshine Picnic Dress</string>
+    <string name="wardrobe_meadow_picnic">Meadow Picnic</string>
+    <string name="wardrobe_cheerful_lemon_yellow_linen_with_s">Cheerful lemon-yellow linen with sweet honey accents. Brings warm golden sunshine wherever %1$s walks.</string>
+    <string name="wardrobe_midnight_starlight_gown">Midnight Starlight Gown</string>
+    <string name="wardrobe_midnight_date">Midnight Date</string>
+    <string name="wardrobe_deep_midnight_blue_with_celestial">Deep midnight blue with celestial starlight highlights. For whispering secrets under constellations.</string>
+    <string name="wardrobe_mint_macaron_tea_dress">Mint Macaron Tea Dress</string>
+    <string name="wardrobe_cozy_cafe">Cozy Cafe</string>
+    <string name="wardrobe_sweet_pastel_mint_chiffon_as_light">Sweet pastel mint chiffon as light as a daydream. Perfect for sipping steaming tea by the cottage window.</string>
+    <string name="wardrobe_s_stolen_oversized_flannel">%1$s's Stolen Oversized Flannel</string>
+    <string name="wardrobe_stolen_with_love">Stolen with Love</string>
+    <string name="wardrobe_comfortable_deep_blue_flannel_shir">Comfortable deep blue flannel shirt. Originally belonged to %1$s, but %2$s claimed it forever because it smells like home.</string>
+    <string name="wardrobe_blush_rose_cropped_hoodie">Blush Rose Cropped Hoodie</string>
+    <string name="wardrobe_cozy_streetwear">Cozy Streetwear</string>
+    <string name="wardrobe_soft_blush_rose_cropped_knit_hoodi">Soft blush-rose cropped knit hoodie with a flared pleated skirt. Wonderfully cozy for cool afternoon strolls.</string>
+    <string name="wardrobe_sage_cream_colorblock_hoodie">Sage &amp; Cream Colorblock Hoodie</string>
+    <string name="wardrobe_forest_breeze">Forest Breeze</string>
+    <string name="wardrobe_earthy_sage_and_fresh_cream_colorb">Earthy sage and fresh cream colorblock hoodie with a linen skirt. Feels like a quiet walk through misty pines.</string>
+    <string name="wardrobe_lavender_cloud_oversized_hoodie">Lavender Cloud Oversized Hoodie</string>
+    <string name="wardrobe_cloud_cozy">Cloud Cozy</string>
+    <string name="wardrobe_fluffy_lavender_fleece_oversized_h">Fluffy lavender fleece oversized hoodie with denim skirt. Like wrapping up inside a warm, sweet-scented cloud.</string>
+    <string name="wardrobe_buttercream_star_shimmer_hoodie">Buttercream Star Shimmer Hoodie</string>
+    <string name="wardrobe_golden_glow">Golden Glow</string>
+    <string name="wardrobe_sunny_buttercream_hoodie_with_warm">Sunny buttercream hoodie with warm honey shimmer and golden accents. Radiates gentle warmth and smiles.</string>
+    <string name="wardrobe_classic_spruce_knit_navy_pants">Classic Spruce Knit &amp; Navy Pants</string>
+    <string name="wardrobe_signature_everyday">Signature Everyday</string>
+    <string name="wardrobe_s_iconic_spruce_green_sweater_pair">%1$s's iconic spruce green sweater paired with relaxed navy trousers. Trusty, warm, and familiar.</string>
+    <string name="wardrobe_white_emerald_varsity_hoodie">White &amp; Emerald Varsity Hoodie</string>
+    <string name="wardrobe_varsity_campus">Varsity Campus</string>
+    <string name="wardrobe_clean_white_hoodie_with_deep_emera">Clean white hoodie with deep emerald varsity stripes, kangaroo pouch, and khaki chinos. Sharp and sporty.</string>
+    <string name="wardrobe_charcoal_streetwear_zip_hoodie">Charcoal Streetwear Zip Hoodie</string>
+    <string name="wardrobe_urban_evening">Urban Evening</string>
+    <string name="wardrobe_heavy_charcoal_zip_up_hoodie_over">Heavy charcoal zip-up hoodie over dark indigo denim. Modern, comfortable, and effortlessly cool.</string>
+    <string name="wardrobe_oatmeal_cloud_oversized_hoodie">Oatmeal Cloud Oversized Hoodie</string>
+    <string name="wardrobe_weekend_comfort">Weekend Comfort</string>
+    <string name="wardrobe_ultra_soft_oatmeal_heather_oversiz">Ultra-soft oatmeal heather oversized hoodie with comfortable slate cargo trousers. Maximum cozy lounging.</string>
+    <string name="wardrobe_midnight_starlight_graphic_hoodie">Midnight Starlight Graphic Hoodie</string>
+    <string name="wardrobe_stargazing_date">Stargazing Date</string>
+    <string name="wardrobe_deep_starlight_navy_hoodie_with_ce">Deep starlight navy hoodie with celestial accents over black denim. Matches %1$s's evening starlight look.</string>
+    <string name="wardrobe_natural_look">Natural Look</string>
+    <string name="wardrobe_no_headwear_or_neck_accessory">No headwear or neck accessory.</string>
+    <string name="wardrobe_cozy_beanie">Cozy Beanie</string>
+    <string name="wardrobe_ribbed_knit_beanie_with_fluffy_pom">Ribbed knit beanie with fluffy pom-pom.</string>
+    <string name="wardrobe_wool_scarf">Wool Scarf</string>
+    <string name="wardrobe_warm_chunky_wool_scarf_with_gentle">Warm chunky wool scarf with gentle fringe.</string>
+    <string name="wardrobe_baseball_cap">Baseball Cap</string>
+    <string name="wardrobe_casual_streetwear_twill_cap_with_f">Casual streetwear twill cap with forward visor.</string>
+    <string name="wardrobe_glasses_stay_on">Glasses stay on</string>
+    <string name="wardrobe_layers_over_outfits">Layers over outfits</string>
+    <string name="wardrobe_dresses_and_hoodies">Dresses &amp; Hoodies</string>
+    <string name="wardrobe_sweaters_and_hoodies">Sweaters &amp; Hoodies</string>
+    <string name="special_boy_birthday_boy">Wait... is it my birthday?</string>
+    <string name="special_boy_birthday_girl">Happy birthday, %1$s! I made a wish for you.</string>
+    <string name="special_girl_birthday_boy">Happy birthday, %1$s! You make every day brighter.</string>
+    <string name="special_girl_birthday_girl">You remembered!</string>
+    <plurals name="special_anniversary_boy">
+        <item quantity="one">Happy anniversary. One whole year with you.</item>
+        <item quantity="other">Happy anniversary. %1$d years with you.</item>
+    </plurals>
+    <string name="special_anniversary_girl">And it still feels like the first day.</string>
+    <string name="special_new_year_boy">Happy New Year!</string>
+    <string name="special_new_year_girl">Another whole year of us.</string>
+    <string name="special_valentines_boy">Will you be my valentine? Again?</string>
+    <string name="special_valentines_girl">Always.</string>
+    <string name="special_holi_boy">Happy Holi! Hold still...</string>
+    <string name="special_holi_girl">Not the pink! Not the pink!</string>
+    <string name="special_diwali_boy">Happy Diwali! Every lamp is lit.</string>
+    <string name="special_diwali_girl">Our little home has never looked brighter.</string>
+    <string name="special_christmas_boy">Merry Christmas!</string>
+    <string name="special_christmas_girl">I hope you like your present.</string>
+    <string name="little_firsts">Little firsts</string>
+    <string name="little_first_earned">A little first: %1$s</string>
+    <string name="little_first_reward">Something new to wear or use is waiting in the wardrobe.</string>
+    <string name="little_first_reward_short">a gift unlocked</string>
+    <string name="reward_locked">Locked</string>
+    <string name="reward_unlock_with">Unlocks with: %1$s</string>
+    <string name="wardrobe_rainbow_scarf">Rainbow Scarf</string>
+    <string name="wardrobe_rainbow_scarf_desc">Knitted in every colour of the first rainbow you wished on.</string>
+    <string name="wardrobe_snowman_beanie">Snowman Beanie</string>
+    <string name="wardrobe_snowman_beanie_desc">Snow-white with a carrot pom-pom, in honour of your first snowman.</string>
+    <string name="wardrobe_star_hoodie">Wishing Star Hoodie</string>
+    <string name="wardrobe_star_hoodie_tag">Earned under the stars</string>
+    <string name="wardrobe_star_hoodie_desc">Deep night blue with little gold stars, for finding every constellation together.</string>
+    <string name="little_firsts_count">%1$d of %2$d little firsts</string>
+    <plurals name="little_firsts_more">
+        <item quantity="one">And one more little first is waiting in Our Story.</item>
+        <item quantity="other">And %1$d more little firsts are waiting in Our Story.</item>
+    </plurals>
+    <string name="little_first_earned_on">%1$s</string>
+    <string name="little_first_not_yet">Not yet...</string>
+    <string name="first_rainbow">Our first rainbow wish</string>
+    <string name="first_rainbow_hint">Somewhere, after the rain...</string>
+    <string name="first_full_moon">Our first full moon</string>
+    <string name="first_full_moon_hint">One night, the moon will be round and bright.</string>
+    <string name="first_snowman">Our first snowman</string>
+    <string name="first_snowman_hint">Catch enough snowflakes on a snowy day.</string>
+    <string name="first_star">Our first constellation</string>
+    <string name="first_star_hint">Look up on a clear night.</string>
+    <string name="all_stars">Every constellation</string>
+    <string name="all_stars_hint">There are more stories in the stars.</string>
+    <string name="every_scene">Every corner of our world</string>
+    <string name="every_scene_hint">Visit every place together.</string>
+    <string name="four_seasons">All four seasons</string>
+    <string name="four_seasons_hint">Stay through the turning year.</string>
+    <string name="every_weather">Every kind of weather</string>
+    <string name="every_weather_hint">Sun, rain, blossom, leaves and snow.</string>
+    <string name="moments_10">Ten tiny moments</string>
+    <string name="moments_10_hint">Tap the heart to keep a moment.</string>
+    <string name="moments_50">Fifty tiny moments</string>
+    <string name="moments_50_hint">A whole album of us.</string>
+    <string name="first_love_note">Our first love note</string>
+    <string name="first_love_note_hint">The mailbox is waiting.</string>
+    <string name="first_dream">Our first dream written down</string>
+    <string name="first_dream_hint">Remember a dream in the journal.</string>
+    <string name="first_discovery">Our first little discovery</string>
+    <string name="first_discovery_hint">They sometimes find things while wandering.</string>
+    <string name="all_discoveries">A little collector</string>
+    <string name="all_discoveries_hint">Six kinds of treasure to find.</string>
+    <string name="catches_100">A hundred catches</string>
+    <string name="catches_100_hint">Catch what falls from the sky.</string>
+    <string name="days_7">One week together</string>
+    <string name="days_7_hint">Come back for a few more days.</string>
+    <string name="days_30">One month together</string>
+    <string name="days_30_hint">Keep coming back.</string>
+    <string name="days_100">A hundred days together</string>
+    <string name="days_100_hint">A long, cozy stretch.</string>
+    <string name="days_365">A whole year together</string>
+    <string name="days_365_hint">All the way round the sun.</string>
+    <string name="first_catch_game">Our first catch together</string>
+    <string name="first_catch_game_hint">When something falls from the sky, there's a basket.</string>
+    <string name="catch_30">Thirty in one go</string>
+    <string name="catch_30_hint">A really good round of catching.</string>
+    <string name="mochi_friendly">Mochi trusts you two</string>
+    <string name="mochi_friendly_hint">Pet Mochi, now and then.</string>
+    <string name="mochi_cuddly">Mochi's favourite people</string>
+    <string name="mochi_cuddly_hint">Treats and pets, day after day.</string>
+    <string name="mochi_best_friend">Mochi's best friends</string>
+    <string name="mochi_best_friend_hint">A cat's trust takes time.</string>
+    <string name="mochi_slow_blink">Mochi gives you two a slow, sleepy blink. That's cat for I love you.</string>
+    <string name="first_gift">Our first gift</string>
+    <string name="first_gift_hint">Give something you found to each other.</string>
+    <string name="keepsakes">Keepsakes</string>
+    <string name="keepsakes_empty">Nothing kept yet. The two of them find little things while wandering.</string>
+    <string name="keepsakes_on_shelf">%1$d gifts are on the shelf in the kitchen.</string>
+    <string name="keepsake_give">%1$s gives it to %2$s</string>
+    <plurals name="keepsake_count">
+        <item quantity="one">%1$d kept</item>
+        <item quantity="other">%1$d kept</item>
+    </plurals>
+    <string name="keepsake_wildflower">A wildflower</string>
+    <string name="keepsake_red_leaf">A red leaf</string>
+    <string name="keepsake_love_note">A folded note</string>
+    <string name="keepsake_seashell">A seashell</string>
+    <string name="keepsake_star_pebble">A star pebble</string>
+    <string name="keepsake_mochi_toy">One of Mochi's toys</string>
+    <string name="keepsake_something">Something small</string>
+    <string name="gift_given">%1$s gave %2$s %3$s.</string>
+    <string name="gift_story_title">%1$s for %2$s</string>
+    <string name="gift_story_note">A gift from %1$s</string>
+    <string name="wardrobe_mochi_headband">Mochi-Ear Headband</string>
+    <string name="wardrobe_mochi_headband_desc">One orange ear, one white, just like Mochi.</string>
+    <string name="star_puzzle_hint">Connect the stars of %1$s, one by one. The next one twinkles gold.</string>
+    <string name="star_found_again">%1$s, shining for you two again.</string>
+    <string name="star_two_hearts">The Two Hearts</string>
+    <string name="star_two_hearts_story">Two shining stars linked across the sky</string>
+    <string name="star_teapot">The Celestial Teapot</string>
+    <string name="star_teapot_story">Pouring warmth and sweet tea over our world</string>
+    <string name="star_trail">Starlight Trail</string>
+    <string name="star_trail_story">Guiding our evening ride through gentle breezes</string>
+    <string name="star_whiskers">Mochi's Whiskers</string>
+    <string name="star_whiskers_story">A sleepy cat curled up among the stars</string>
+    <string name="star_scooter">The Little Scooter</string>
+    <string name="star_scooter_story">Two riders heading home under the night sky</string>
+    <string name="star_kite">The Paper Kite</string>
+    <string name="star_kite_story">Flown together on a windy afternoon, and still up there</string>
+    <string name="catch_start">Catch together</string>
+    <string name="catch_hud">%1$d caught \u00b7 %2$ds</string>
+    <string name="catch_hint">Slide the basket under what falls. Golden stars count three!</string>
+    <string name="catch_result">You caught %1$d together!</string>
+    <string name="catch_result_best">You caught %1$d together. A new best!</string>
+    <!-- Plan 07, C3-C5: cooking, fishing and garden care -->
+    <string name="first_dish">Our first dish</string>
+    <string name="first_dish_hint">The kitchen has a recipe card waiting.</string>
+    <string name="all_recipes">Every recipe on the card</string>
+    <string name="all_recipes_hint">Pancakes, soup, dumplings, cookies and tea.</string>
+    <string name="first_fish">Our first fish</string>
+    <string name="first_fish_hint">Grandpa Bao has a spare rod at the pier.</string>
+    <string name="golden_fish">A golden fish</string>
+    <string name="golden_fish_hint">Some say there's one in the bay. Some say.</string>
+    <string name="first_bloom">Our first flower</string>
+    <string name="first_bloom_hint">Plant a seed in the meadow and look after it.</string>
+    <string name="first_bouquet">Our first bouquet</string>
+    <string name="first_bouquet_hint">Three flowers from your own garden.</string>
+    <string name="wardrobe_chef_apron">Chef's Apron</string>
+    <string name="wardrobe_chef_apron_desc">Cream, with a little heart, for every recipe cooked.</string>
+    <string name="wardrobe_fisher_hat">Fisher's Bucket Hat</string>
+    <string name="wardrobe_fisher_hat_desc">Olive canvas and an orange lure, like Grandpa Bao's.</string>
+    <string name="wardrobe_flower_crown">Flower Crown</string>
+    <string name="wardrobe_flower_crown_desc">Three little flowers, grown and picked together.</string>
+    <string name="recipe_pancakes">Pancakes</string>
+    <string name="recipe_soup">Vegetable soup</string>
+    <string name="recipe_dumplings">Dumplings</string>
+    <string name="recipe_cookies">Chocolate cookies</string>
+    <string name="recipe_tea">Honey tea</string>
+    <string name="ingredient_flour">Flour</string>
+    <string name="ingredient_egg">Egg</string>
+    <string name="ingredient_milk">Milk</string>
+    <string name="ingredient_butter">Butter</string>
+    <string name="ingredient_sugar">Sugar</string>
+    <string name="ingredient_water">Water</string>
+    <string name="ingredient_carrot">Carrot</string>
+    <string name="ingredient_potato">Potato</string>
+    <string name="ingredient_onion">Onion</string>
+    <string name="ingredient_cabbage">Cabbage</string>
+    <string name="ingredient_chocolate">Chocolate</string>
+    <string name="ingredient_tea_leaves">Tea leaves</string>
+    <string name="ingredient_honey">Honey</string>
+    <string name="cooking_start">Cook together</string>
+    <string name="cooking_card_title">Recipe card: %1$s</string>
+    <string name="cooking_hint">Add each one in order. The next one is lit up.</string>
+    <string name="cooking_wrong">Not that one yet. Next is %1$s.</string>
+    <string name="cooking_simmering">Simmering...</string>
+    <string name="cooking_served">%1$s, made together. It goes in the recipe book.</string>
+    <string name="cooking_stop">Put the card away</string>
+    <string name="fishing_start">Fish together</string>
+    <string name="fishing_hint">Wait for the bobber to dip, then tap anywhere.</string>
+    <string name="fishing_waiting">Waiting for a nibble...</string>
+    <string name="fishing_bite">Now! Tap!</string>
+    <string name="fishing_too_soon">Not yet. Patience.</string>
+    <string name="fishing_got_away">It got away. Another one will come along.</string>
+    <string name="fishing_caught">You reeled in %1$s!</string>
+    <string name="fishing_stop">Reel in the line</string>
+    <string name="catch_minnow">a little minnow</string>
+    <string name="catch_carp">a carp</string>
+    <string name="catch_seashell">a seashell</string>
+    <string name="catch_old_boot">an old boot</string>
+    <string name="catch_bottle">a message in a bottle</string>
+    <string name="catch_golden_fish">a golden fish</string>
+    <string name="garden_planted">%1$s planted a %2$s seed.</string>
+    <string name="garden_watered">Watered. It will grow a little by tomorrow.</string>
+    <string name="garden_already_watered">It's had its water for today.</string>
+    <string name="garden_growing">Growing nicely. Come back tomorrow to water it.</string>
+    <string name="garden_picked">Picked. %1$d more for a bouquet.</string>
+    <string name="garden_bouquet">A bouquet of three! It's in the keepsake box.</string>
+    <string name="garden_rained">The rain watered the garden.</string>
+    <string name="flower_sunflower">sunflower</string>
+    <string name="flower_tulip">tulip</string>
+    <string name="flower_daisy">daisy</string>
+    <string name="flower_lavender">lavender</string>
+    <string name="flower_forget_me_not">forget-me-not</string>
+    <string name="keepsake_bouquet">A bouquet from the garden</string>
+    <string name="keepsake_dish_pancakes">Pancakes</string>
+    <string name="keepsake_dish_soup">A bowl of soup</string>
+    <string name="keepsake_dish_dumplings">Dumplings</string>
+    <string name="keepsake_dish_cookies">Cookies</string>
+    <string name="keepsake_dish_tea">A cup of honey tea</string>
+    <string name="keepsake_catch_minnow">A minnow</string>
+    <string name="keepsake_catch_carp">A carp</string>
+    <string name="keepsake_catch_old_boot">An old boot</string>
+    <string name="keepsake_catch_bottle">A message in a bottle</string>
+    <string name="keepsake_catch_golden_fish">A golden fish</string>
+    <string name="recipe_book">Recipe book: %1$d of %2$d</string>
+    <!-- Plan 07, D1: requests from the couple -->
+    <string name="request_warm">%1$s is a little chilly. Something warm?</string>
+    <string name="request_tea">%1$s would love a cup of tea.</string>
+    <string name="request_song">%1$s hums a tune. A song, maybe?</string>
+    <string name="request_snack">%1$s looks a little peckish.</string>
+    <string name="request_mochi">%1$s misses Mochi. Where is she?</string>
+    <string name="request_thanks_warm">Much better. Thank you!</string>
+    <string name="request_thanks_tea">Just how I like it.</string>
+    <string name="request_thanks_song">I love this one.</string>
+    <string name="request_thanks_snack">Shared, of course.</string>
+    <string name="request_thanks_mochi">Mochi! There you are.</string>
+    <string name="first_request">A request granted</string>
+    <string name="first_request_hint">Sometimes one of them asks for something small.</string>
+    <string name="all_requests">Every little wish</string>
+    <string name="all_requests_hint">Warmth, tea, a song, a snack, and Mochi.</string>
+
+    <!-- Plan 09 A: the birthday surprise -->
+    <string name="bday_dark">Hmm… why is it so dark in here?</string>
+    <string name="bday_dark_hint">Tap to turn on the light</string>
+    <string name="bday_surprise_one">Surprise! Happy birthday, %1$s!</string>
+    <string name="bday_surprise_both">Surprise! Happy birthday to us!</string>
+    <string name="bday_surprise_belated">Surprise! A belated happy birthday, %1$s!</string>
+    <string name="bday_reaction">For me?!</string>
+    <string name="bday_candles_hint">Tap to blow out the candles</string>
+    <string name="bday_make_a_wish">Make a wish…</string>
+    <string name="bday_gift_hint">There’s something here for you…</string>
+    <string name="bday_no_letter_line">Another year of you. Lucky me.</string>
+    <string name="bday_party_line_birthday">It’s my birthday today!</string>
+    <string name="bday_party_line_partner">Happy birthday, %1$s.</string>
+    <string name="bday_turned_age">%1$s turned %2$d today</string>
+    <string name="bday_wish_title">Make a wish</string>
+    <string name="bday_wish_body">Only you will see it. You can keep it to yourself, too.</string>
+    <string name="bday_wish_hint">I wish…</string>
+    <string name="bday_wish_save">Wished</string>
+    <string name="bday_wish_skip">Keep it secret</string>
+    <string name="bday_letter_title">A letter for you</string>
+    <string name="bday_letter_from">From %1$s</string>
+    <string name="bday_letter_close">Close</string>
+    <string name="bday_letter_hint_title">A birthday is coming</string>
+    <string name="bday_letter_hint_body">%1$s’s birthday is in %2$d days. Want to leave a sealed letter? It stays hidden until the day.</string>
+    <string name="bday_letter_write_title">A sealed letter for %1$s</string>
+    <string name="bday_letter_write_hint">Write something for their birthday…</string>
+    <string name="bday_letter_seal">Seal it</string>
+    <string name="bday_letter_sealed">Sealed. No peeking until %1$s!</string>
+    <string name="bday_morning_reminder">Something is waiting for you in Tiny Us today.</string>
+    <string name="bday_story_title">%1$s’s birthday</string>
+    <string name="bday_story_both">Our birthdays</string>
+    <string name="first_birthday_surprise">A birthday surprise</string>
+    <string name="first_birthday_surprise_hint">Tell us your birthdays, and wait for the day.</string>
+    <string name="onboarding_birthdays_title">Your birthdays</string>
+    <string name="onboarding_birthdays_body">So we can throw a tiny surprise on the day. You can skip this.</string>
+    <string name="onboarding_birthday_year">Year (optional)</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="bday_hide_year">Don’t show the year</string>
+    <string name="bday_add">Add a birthday</string>
+    <string name="bday_letter_write_button">Write a sealed letter</string>
+    <string name="bday_letter_already_sealed">A sealed letter is waiting for the day.</string>
+    <string name="bday_setting_letter_hints">Remind us to write a birthday letter</string>
+    <string name="bday_setting_morning">A little morning reminder on birthdays</string>
+    <string name="bday_letter_from_label">Signed</string>
+    <string name="wardrobe_party_hat">Party Hat</string>
+    <string name="wardrobe_party_hat_desc">From a birthday surprise. Stripes, a pom-pom, and cake crumbs.</string>
+    <string name="bday_polaroid_title">Happy birthday, %1$s</string>
+    <!-- Plan 09, E: garden to kitchen -->
+    <string name="garden_winter">Too cold for seeds outside. The sunroom pots are our winter greenhouse.</string>
+    <string name="garden_harvested">%1$s from the garden. It is in the pantry now.</string>
+    <string name="garden_waiting_for">%1$s watered. Waiting for %2$s.</string>
+    <string name="garden_watered_together">Watered by both of you. It will grow a little by tomorrow.</string>
+    <string name="seed_picker_title">What shall we plant?</string>
+    <string name="seed_picker_pot_title">What shall we grow in the pot?</string>
+    <string name="who_waters_title">Who is watering?</string>
+    <string name="garden_not_now">Not now</string>
+    <string name="recipe_picker_title">What shall we cook?</string>
+    <string name="recipe_needs">Needs %1$s from the garden</string>
+    <string name="pantry_line">Pantry: %1$s</string>
+    <string name="pantry_empty">Pantry: nothing from the garden yet</string>
+    <string name="dinner_talk">Over dinner: %1$s</string>
+    <string name="recipe_tomato_soup">Tomato soup</string>
+    <string name="recipe_strawberry_pancakes">Strawberry pancakes</string>
+    <string name="recipe_pumpkin_pie">Pumpkin pie</string>
+    <string name="recipe_herb_tea">Mint tea</string>
+    <string name="recipe_apple_crumble">Apple crumble</string>
+    <string name="recipe_pea_soup">Pea soup</string>
+    <string name="ingredient_strawberry">Strawberry</string>
+    <string name="ingredient_peas">Peas</string>
+    <string name="ingredient_tomato">Tomato</string>
+    <string name="ingredient_basil">Basil</string>
+    <string name="ingredient_pumpkin">Pumpkin</string>
+    <string name="ingredient_apple">Apple</string>
+    <string name="ingredient_mint">Mint</string>
+    <string name="keepsake_dish_tomato_soup">A bowl of tomato soup</string>
+    <string name="keepsake_dish_strawberry_pancakes">Strawberry pancakes</string>
+    <string name="keepsake_dish_pumpkin_pie">A pumpkin pie</string>
+    <string name="keepsake_dish_herb_tea">A cup of mint tea</string>
+    <string name="keepsake_dish_apple_crumble">Apple crumble</string>
+    <string name="keepsake_dish_pea_soup">A bowl of pea soup</string>
+    <string name="first_harvest">Our first harvest</string>
+    <string name="first_harvest_hint">Plant something for the kitchen and look after it.</string>
+    <string name="first_garden_dish">From our garden</string>
+    <string name="first_garden_dish_hint">Cook something you grew yourselves.</string>
+    <string name="action_next">Next</string>
+    <!-- App lock (moved from the Android app with the lock screen; _ios variants name Apple's features) -->
+    <string name="lock_title">Welcome back</string>
+    <string name="lock_subtitle">Enter your PIN to open your tiny world</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_wrong_pin">That’s not it — try again.</string>
+    <string name="lock_cooldown">Too many tries. Try again in %1$d s.</string>
+    <string name="lock_forgot">Forgot PIN?</string>
+    <string name="lock_forgot_body">Confirm it’s you with your phone’s own screen lock. The app lock will turn off and you can choose a new PIN in Settings. Nothing inside is deleted.</string>
+    <string name="lock_forgot_no_screen_lock">Your phone has no screen lock, so the PIN can’t be reset here. Tiny Us has no account or server, so the only other way is clearing the app’s data in Android Settings — which also erases everything inside.</string>
+    <string name="lock_reset_with_phone">Use my phone’s screen lock</string>
+    <string name="lock_reset_prompt_title">Reset Tiny Us lock</string>
+    <string name="lock_reset_prompt_subtitle">Confirm with your phone’s screen lock</string>
+    <string name="lock_reset_done">App lock turned off. Set a new PIN in Settings → Privacy.</string>
+    <string name="lock_biometric_title">Unlock Tiny Us</string>
+    <string name="lock_biometric_subtitle">Use your fingerprint or face</string>
+    <string name="lock_use_pin">Use PIN</string>
+    <string name="lock_backspace">Delete digit</string>
+    <string name="lock_setup_choose">Choose a PIN</string>
+    <string name="lock_setup_confirm">Enter it once more</string>
+    <string name="lock_setup_hint">4–6 digits. Your PIN never leaves this phone.</string>
+    <string name="lock_setup_mismatch">Those didn’t match. Let’s start again.</string>
+    <string name="lock_setup_turn_on">Turn on lock</string>
+    <string name="lock_setting_title">Lock with PIN</string>
+    <string name="lock_setting_subtitle">Keep your letters and memories just for you two</string>
+    <string name="lock_setting_biometrics">Unlock with fingerprint or face</string>
+    <string name="lock_setting_grace">Lock again after leaving the app</string>
+    <string name="lock_grace_immediately">Right away</string>
+    <string name="lock_grace_minutes">%1$d min</string>
+    <string name="lock_setting_hide_preview">Hide in recent apps</string>
+    <string name="lock_setting_hide_preview_sub">Also blocks screenshots while the lock is on</string>
+    <string name="lock_setting_change_pin">Change PIN</string>
+    <string name="discreet_setting_title">Discreet icon</string>
+    <string name="discreet_setting_subtitle">Shows a plain “Journal” icon and keeps reminders generic. Your launcher may take a moment to update.</string>
+    <string name="discreet_setting_subtitle_ios">Shows a plain notebook icon and keeps reminders generic. iOS shows a short note when the icon changes.</string>
+    <string name="discreet_notification_title">A gentle reminder</string>
+    <string name="discreet_notification_body">Take a small moment for yourself today.</string>
+    <string name="lock_biometric_subtitle_ios">Use Face ID or Touch ID</string>
+    <string name="lock_setting_biometrics_ios">Unlock with Face ID or Touch ID</string>
+    <string name="lock_forgot_body_ios">Confirm it’s you with this device’s passcode. The app lock will turn off and you can choose a new PIN in Settings. Nothing inside is deleted.</string>
+    <string name="lock_forgot_no_screen_lock_ios">This device has no passcode, so the PIN can’t be reset here. Tiny Us has no account or server, so the only other way is deleting the app, which also erases everything inside.</string>
+    <string name="lock_reset_with_phone_ios">Use this device’s passcode</string>
+    <string name="lock_setting_hide_preview_sub_ios">Shows a plain cover in the app switcher</string>
+    <plurals name="ui_pin_digits_entered">
+        <item quantity="one">%d digit entered</item>
+        <item quantity="other">%d digits entered</item>
+    </plurals>
+    <!-- Backup and restore (moved from the Android app with its settings card) -->
+    <string name="action_cancel">Cancel</string>
+    <string name="action_continue">Continue</string>
+    <string name="backup_explainer">Saves letters, keepsakes, photos and settings into one password-protected file. It goes wherever you choose — Tiny Us never uploads it.</string>
+    <string name="backup_export">Save backup</string>
+    <string name="backup_restore">Restore</string>
+    <string name="backup_working">Working on it… keep Tiny Us open.</string>
+    <string name="backup_password_title">Protect your backup</string>
+    <string name="backup_password_hint">At least 6 characters. Write it down — without it the file can’t be opened, not even by us.</string>
+    <string name="backup_password">Backup password</string>
+    <string name="backup_password_again">Type it again</string>
+    <string name="backup_enter_password">Backup password</string>
+    <string name="backup_saved">Backup saved (%1$d photos included).</string>
+    <string name="backup_failed">Something went wrong. Nothing was changed.</string>
+    <string name="backup_restored">Welcome home — your world is restored.</string>
+    <string name="backup_wrong_password">Wrong password or damaged backup.</string>
+    <string name="backup_restore_confirm_title">Replace everything?</string>
+    <string name="backup_restore_confirm_body">Restoring replaces all letters, keepsakes, photos and settings on this phone with the ones in the backup. If anything goes wrong, nothing is changed.</string>
+    <string name="backup_choose_file">Choose file</string>
+    <string name="backup_restore_confirm_body_ios">Restoring replaces all letters, keepsakes, photos and settings on this device with the ones in the backup. If anything goes wrong, nothing is changed.</string>
+    <!-- Plan 09, F: seasonal fishing -->
+    <string name="catch_moon_jelly">a moon jelly</string>
+    <string name="catch_glow_squid">a glowing squid</string>
+    <string name="catch_rain_trout">a rain trout</string>
+    <string name="catch_ice_cod">an ice cod</string>
+    <string name="catch_blossom_koi">a blossom koi</string>
+    <string name="keepsake_catch_moon_jelly">A moon jelly</string>
+    <string name="keepsake_catch_glow_squid">A glowing squid</string>
+    <string name="keepsake_catch_rain_trout">A rain trout</string>
+    <string name="keepsake_catch_ice_cod">An ice cod</string>
+    <string name="keepsake_catch_blossom_koi">A blossom koi</string>
+    <string name="bao_lesson_1">Grandpa Bao: Hold the rod loose, like holding hands.</string>
+    <string name="bao_lesson_2">Grandpa Bao: Watch the bobber. When it dips, that is a bite.</string>
+    <string name="bao_lesson_3">Grandpa Bao: Then tap. Here comes a slow one, try it.</string>
+    <string name="bao_hint_rain">Grandpa Bao: Rain brings the trout in close.</string>
+    <string name="bao_hint_night">Grandpa Bao: At night the moon jellies come up to glow.</string>
+    <string name="bao_hint_winter">Grandpa Bao: Ice cod only bite when it is cold.</string>
+    <string name="bao_hint_spring">Grandpa Bao: The koi come in with the blossoms.</string>
+    <string name="bao_hint_sunset">Grandpa Bao: Golden hour, golden fish. So they say.</string>
+    <string name="catch_pearl">a pearl</string>
+    <string name="catch_heart_shell">a heart-shaped shell</string>
+    <string name="catch_sea_glass_heart">a sea-glass heart</string>
+    <string name="keepsake_catch_pearl">A pearl</string>
+    <string name="keepsake_catch_heart_shell">A heart-shaped shell</string>
+    <string name="keepsake_catch_sea_glass_heart">A sea-glass heart</string>
+    <string name="bottle_start">Send a bottle</string>
+    <string name="bottle_write_title">A message in a bottle</string>
+    <string name="bottle_write_for">For %1$s</string>
+    <string name="bottle_write_hint">Write something small. It will wash up on another day.</string>
+    <string name="bottle_write_from">From %1$s</string>
+    <string name="bottle_toss">Seal it and toss it</string>
+    <string name="bottle_tossed">The bottle bobs away over the waves. One day %1$s will fish it up.</string>
+    <string name="bottle_landed_title">A bottle on the line!</string>
+    <string name="bottle_landed_for">There is a note inside, sealed with wax. It is for %1$s.</string>
+    <string name="bottle_open">Open it</string>
+    <string name="bottle_later">Not yet</string>
+    <string name="bottle_keep">Keep it</string>
+
+    <!-- Plan 09 B: Tiny Games -->
+    <string name="tg_title">Tiny Games</string>
+    <string name="tg_subtitle">Five questions, one phone, two of you.</string>
+    <string name="tg_this_or_that">This or That</string>
+    <string name="tg_this_or_that_desc">Both pick in secret, then see if you match.</string>
+    <string name="tg_guess_me">Guess Me</string>
+    <string name="tg_guess_me_desc">One answers about themselves, the other guesses.</string>
+    <string name="tg_story_quiz">Our Story Quiz</string>
+    <string name="tg_story_quiz_desc">Questions from your own polaroids, dishes and dates. Answer together.</string>
+    <string name="tg_story_quiz_locked">Make a few more memories first: polaroids, dishes and finds.</string>
+    <string name="tg_best">Best: %1$d of 5</string>
+    <string name="tg_pass_to">Pass the phone to %1$s</string>
+    <string name="tg_no_peeking">No peeking!</string>
+    <string name="tg_ready">I’m %1$s, show me</string>
+    <string name="tg_your_pick">%1$s, your pick</string>
+    <string name="tg_about_you">%1$s, answer about yourself</string>
+    <string name="tg_guess_for">%1$s, what did %2$s pick?</string>
+    <string name="tg_together">Answer together</string>
+    <string name="tg_question_of">Question %1$d of %2$d</string>
+    <string name="tg_match">A match!</string>
+    <string name="tg_miss">Opposites attract</string>
+    <string name="tg_right">Right!</string>
+    <string name="tg_wrong">Not quite, it was: %1$s</string>
+    <string name="tg_next">Next</string>
+    <string name="tg_finish">See how we did</string>
+    <string name="tg_result">You matched %1$d of %2$d</string>
+    <string name="tg_result_quiz">You got %1$d of %2$d right</string>
+    <string name="tg_result_line_high">Two hearts, one wavelength.</string>
+    <string name="tg_result_line_mid">A little alike, a little different. Just right.</string>
+    <string name="tg_result_line_low">Plenty left to learn about each other. That’s the fun part.</string>
+    <string name="tg_play_again">Play again</string>
+    <string name="tg_done">Done</string>
+    <string name="tg_opposites_line">Opposites attract!</string>
+    <string name="quiz_month">Which month did we get together?</string>
+    <string name="quiz_weekday">On which day of the week did we get together?</string>
+    <string name="quiz_days">About how long have we been together?</string>
+    <string name="quiz_days_option">%1$d days</string>
+    <string name="quiz_photo">In which scene did we take the polaroid “%1$s”?</string>
+    <string name="quiz_recipe">Which of these have we cooked together?</string>
+    <string name="quiz_found">Which of these have we found on our walks?</string>
+    <string name="quiz_first">Which little first have we already earned?</string>
+    <string name="quiz_catch">What have we caught at the pier?</string>
+    <string-array name="tiny_this_or_that">
+        <item>Sunrise or stars?|Watching the sunrise|Counting the stars</item>
+        <item>A cabin in the mountains or a cottage by the sea?|Mountain cabin|Seaside cottage</item>
+        <item>Pancakes or waffles?|Pancakes|Waffles</item>
+        <item>A rainy day in or a snowy day out?|Rainy day in|Snowy day out</item>
+        <item>Tea or coffee?|Tea|Coffee</item>
+        <item>Road trip or train journey?|Road trip|Train journey</item>
+        <item>Breakfast in bed or dinner by candlelight?|Breakfast in bed|Candlelit dinner</item>
+        <item>Cats or dogs?|Cats, like Mochi|Dogs</item>
+        <item>Movie night or game night?|Movie night|Game night</item>
+        <item>Beach or forest?|Beach|Forest</item>
+        <item>Slow dance or silly dance?|Slow dance|Silly dance</item>
+        <item>A handwritten letter or a surprise voice note?|Handwritten letter|Voice note</item>
+        <item>A picnic in the park or a picnic on the floor?|In the park|On the living room floor</item>
+        <item>Matching pajamas or matching hoodies?|Pajamas|Hoodies</item>
+        <item>Summer evenings or winter mornings?|Summer evenings|Winter mornings</item>
+        <item>Cook together or order in?|Cook together|Order in</item>
+        <item>Plan every detail or see where the day goes?|Plan it all|See where it goes</item>
+        <item>A big city weekend or a tiny village weekend?|Big city|Tiny village</item>
+        <item>Ice cream or hot chocolate?|Ice cream|Hot chocolate</item>
+        <item>Sing in the car or talk in the car?|Sing|Talk</item>
+        <item>Flowers or snacks as a surprise?|Flowers|Snacks</item>
+        <item>Museum or aquarium?|Museum|Aquarium</item>
+        <item>A bookshop or a flea market?|Bookshop|Flea market</item>
+        <item>A morning walk or a midnight walk?|Morning walk|Midnight walk</item>
+        <item>Camping under the stars or a cozy hotel?|Camping|Cozy hotel</item>
+        <item>Sweet or savory breakfast?|Sweet|Savory</item>
+        <item>Long hugs or forehead kisses?|Long hugs|Forehead kisses</item>
+        <item>A board game or a jigsaw puzzle?|Board game|Jigsaw puzzle</item>
+        <item>Window seat or aisle seat?|Window|Aisle</item>
+        <item>A garden of flowers or a garden of vegetables?|Flowers|Vegetables</item>
+        <item>Rewatch an old favorite or try something new?|Old favorite|Something new</item>
+        <item>A lazy Sunday or an adventure Sunday?|Lazy Sunday|Adventure Sunday</item>
+        <item>A fireplace or fairy lights?|Fireplace|Fairy lights</item>
+        <item>Dumplings or noodles?|Dumplings|Noodles</item>
+        <item>Polaroids or videos of our days?|Polaroids|Videos</item>
+        <item>Learn to dance together or learn to cook together?|Dance|Cook</item>
+        <item>A hot air balloon or a boat ride?|Hot air balloon|Boat ride</item>
+        <item>Rain on the window or waves on the shore?|Rain on the window|Waves on the shore</item>
+        <item>One big dessert to share or two small ones?|One to share|Two small ones</item>
+        <item>Spring blossoms or autumn leaves?|Spring blossoms|Autumn leaves</item>
+        <item>A day with no phones or a day with no plans?|No phones|No plans</item>
+        <item>Stargazing or cloud watching?|Stargazing|Cloud watching</item>
+        <item>Early nights or late nights?|Early nights|Late nights</item>
+        <item>Little gifts often or one big gift now and then?|Little and often|One big gift</item>
+        <item>A blanket fort or a snowman?|Blanket fort|Snowman</item>
+        <item>A breakfast date or a dessert date?|Breakfast date|Dessert date</item>
+        <item>Karaoke or a quiet café?|Karaoke|Quiet café</item>
+        <item>Sunflowers or roses?|Sunflowers|Roses</item>
+        <item>A treehouse or a houseboat?|Treehouse|Houseboat</item>
+        <item>Bake cookies or make pizza?|Cookies|Pizza</item>
+        <item>A walk in the rain or a dance in the kitchen?|Walk in the rain|Dance in the kitchen</item>
+        <item>Postcards or souvenirs from our trips?|Postcards|Souvenirs</item>
+        <item>Mountains at dawn or city lights at night?|Mountains at dawn|City lights at night</item>
+        <item>A puppy or a kitten as Mochi’s friend?|Puppy|Kitten</item>
+        <item>Morning cuddles or evening cuddles?|Morning|Evening</item>
+        <item>Write a song together or paint a picture together?|Write a song|Paint a picture</item>
+        <item>A surprise trip or a trip we plan together?|Surprise trip|Planned together</item>
+        <item>Soup on a cold day or salad on a hot day?|Soup on a cold day|Salad on a hot day</item>
+        <item>Fireworks or paper lanterns?|Fireworks|Paper lanterns</item>
+        <item>Grow old by the sea or grow old in the hills?|By the sea|In the hills</item>
+    </string-array>
+    <string-array name="tiny_guess_me">
+        <item>Rainy day snack|Warm dumplings|Hot chocolate and cookies|Noodle soup|Crispy fries</item>
+        <item>Perfect Sunday afternoon|Reading and napping|Baking something sweet|Movies under a blanket|A slow walk outside</item>
+        <item>Favorite season|Spring|Summer|Autumn|Winter</item>
+        <item>Ideal holiday|Beach and sun|Snowy mountains|A new city|Staying home together</item>
+        <item>Comfort movie|Romantic comedy|Animation|Adventure|Mystery</item>
+        <item>Go-to drink|Tea|Coffee|Juice|Hot chocolate</item>
+        <item>Favorite time of day|Early morning|Lazy afternoon|Golden sunset|Late night</item>
+        <item>What helps after a long day|A hug|Some quiet time|Food|Talking it through</item>
+        <item>Dream pet besides Mochi|A puppy|A bunny|A parrot|A turtle</item>
+        <item>Favorite way to show love|Saying it|A little gift|Doing something helpful|A long hug</item>
+        <item>Pizza topping|Extra cheese|Mushrooms|Pineapple|Veggies</item>
+        <item>Where they would rather live|By the sea|In the mountains|In a big city|In a small village</item>
+        <item>Superpower they would pick|Flying|Teleporting|Reading minds|Pausing time</item>
+        <item>Breakfast order|Pancakes|Eggs and toast|Fruit and yogurt|Just coffee</item>
+        <item>Weekend energy|Up early, plans all day|Slow and sleepy|A bit of both|Depends on the weather</item>
+        <item>Favorite dessert|Chocolate cake|Ice cream|Cheesecake|Fresh fruit</item>
+        <item>Road trip music|Pop sing-alongs|Old classics|Calm acoustic|Whatever is on the radio</item>
+        <item>How they handle a cold|Soup and blankets|Pretend it’s fine|Sleep it off|Ask for cuddles</item>
+        <item>Favorite kind of date|Dinner out|A cozy night in|An outdoor adventure|Trying something new</item>
+        <item>Talent they’re proud of|Cooking|Singing|Drawing|Remembering everything</item>
+        <item>Morning person or night owl|Morning person|Night owl|Neither, always sleepy|Somehow both</item>
+        <item>Favorite color right now|Blue|Pink|Green|Yellow</item>
+        <item>First thing they’d save in a fire drill|Their phone|A photo of us|Their favorite hoodie|Mochi</item>
+        <item>Ideal gift|Something handmade|Something useful|An experience together|A surprise snack</item>
+        <item>Favorite weather|Sunny and warm|Rainy and cozy|Snowy|Breezy autumn</item>
+        <item>Café order|A latte|Tea|Hot chocolate|Something sweet to eat</item>
+        <item>Biggest pet peeve|Being late|Loud chewing|Messy rooms|Slow internet</item>
+        <item>Dream job for a day|Baker|Astronaut|Zookeeper|Author</item>
+        <item>How they celebrate a win|A fancy dinner|A dance party|Quietly, with a smile|Telling everyone</item>
+        <item>Favorite thing about home|The bed|The kitchen|The view|Each other</item>
+        <item>Chocolate choice|Milk|Dark|White|Anything, honestly</item>
+        <item>Ideal bedtime|Before ten|Around eleven|After midnight|Whenever they fall asleep</item>
+        <item>What they notice first in a new place|The food|The people|The views|The smells</item>
+        <item>Favorite kind of book|Romance|Fantasy|Mystery|Comics</item>
+        <item>Ice cream flavor|Vanilla|Chocolate|Strawberry|Mango</item>
+        <item>Rainy day plan|Movies|Baking|Napping|Walking in the rain</item>
+        <item>Word they text most|Haha|Okay|Love you|Wait</item>
+        <item>Holiday they look forward to|Their birthday|New Year|Valentine’s Day|Diwali or Christmas</item>
+        <item>How they relax|Music|A walk|Games|A warm bath</item>
+        <item>Movie snack|Popcorn|Nachos|Candy|Nothing, just the film</item>
+        <item>Sound they love|Rain|Ocean waves|Birdsong|A crackling fire</item>
+        <item>What they’d name a boat|Something funny|Something sweet|Our names|Mochi</item>
+        <item>Favorite meal of the day|Breakfast|Lunch|Dinner|Midnight snacks</item>
+        <item>How they say sorry|With words|With a hug|With a treat|By fixing it</item>
+        <item>Thing they could talk about for hours|Food|Movies and shows|Travel plans|Us</item>
+        <item>Sport they’d watch|Football|Cricket|Tennis|None, thank you</item>
+        <item>Dream car|Tiny and cute|Big and comfy|Something classic|A scooter is enough</item>
+        <item>Bedtime ritual|Reading|Scrolling|Talking|Falling asleep at once</item>
+        <item>Favorite flower|Roses|Sunflowers|Tulips|Lavender</item>
+        <item>Photo they take most|Food|Selfies|Views|Pets</item>
+        <item>What they cook best|Pasta|Eggs|Noodles|Anything instant</item>
+        <item>A free hour goes on|A nap|Music|Messages|A snack</item>
+        <item>Coziest outfit|A hoodie|Pajamas|A big sweater|Socks and a blanket</item>
+        <item>Next trip they dream of|Japan|Europe|The mountains|Anywhere together</item>
+        <item>Ideal number of pets|One|Two|A whole farm|Just Mochi</item>
+        <item>Breakfast drink|Coffee|Tea|Juice|Water</item>
+        <item>Favorite kind of rain|A light drizzle|A big storm|Rain at night|Rain with sunshine</item>
+        <item>What they want more of|Sleep|Travel|Time together|Snacks</item>
+        <item>How they feel most loved|Kind words|A warm touch|A thoughtful gift|Time together</item>
+        <item>What they’d do with a free day together|Go somewhere new|Stay in bed|Cook a feast|Visit friends</item>
+    </string-array>
+
+    <!-- Plan 09 C: couple life -->
+    <string name="cl_section">Us, day to day</string>
+    <string name="cl_section_sub">Little tools for real life together</string>
+    <string name="cl_decider">Dinner Decider</string>
+    <string name="cl_decider_sub">For “I don’t mind, you pick”</string>
+    <string name="cl_jar">Thank-You Jar</string>
+    <string name="cl_jar_sub">Little thanks, kept in a jar</string>
+    <string name="cl_open_when">Open when… letters</string>
+    <string name="cl_open_when_sub">Sealed for the moment they’re needed</string>
+    <string name="cl_bench">We need a moment</string>
+    <string name="cl_bench_sub">The Make-Up Bench, after a small fight</string>
+    <string name="cl_phones_down">Phones down</string>
+    <string name="cl_phones_down_sub">Time together, screens away</string>
+
+    <string name="decider_title">Dinner Decider</string>
+    <string name="decider_what">What are we deciding?</string>
+    <string name="decider_eat">Eat</string>
+    <string name="decider_watch">Watch</string>
+    <string name="decider_do">Do</string>
+    <string name="decider_add_hint">Add your own…</string>
+    <string name="decider_add">Add</string>
+    <string name="decider_veto_title">%1$s, cross out up to two</string>
+    <string name="decider_veto_body">In secret. The wheel only spins what you both let through.</string>
+    <string name="decider_veto_done">Done</string>
+    <string name="decider_spin">Spin</string>
+    <string name="decider_survivors">%1$d left on the wheel</string>
+    <string name="decider_none_left">You crossed out everything, so it’s all back on the wheel.</string>
+    <string name="decider_result">Tonight: %1$s</string>
+    <string name="decider_cook_it">Cook it together</string>
+    <string name="decider_again">Spin again</string>
+    <string name="decider_done">Sounds good</string>
+    <string name="decider_world_line">%1$s it is!</string>
+
+    <string name="jar_title">Thank-You Jar</string>
+    <string name="jar_count">%1$d of %2$d in this jar</string>
+    <string name="jar_from">From</string>
+    <string name="jar_text_hint">Or say it in your own words…</string>
+    <string name="jar_drop">Drop it in</string>
+    <string name="jar_full_title">The jar is full!</string>
+    <string name="jar_full_body">Twenty little thank-yous. It goes on the shelf, and a new one starts.</string>
+    <string name="jar_read_aloud">%1$s, a while ago: “%2$s”</string>
+    <string name="jar_thanks_line">Thank you for %1$s.</string>
+    <string name="jar_rainy_line">Rainy day. Remember when %1$s wrote: “%2$s”?</string>
+    <string name="jar_filled_count">Jars filled: %1$d</string>
+
+    <string name="ow_title">Open when…</string>
+    <string name="ow_for">For %1$s</string>
+    <string name="ow_write">Write one</string>
+    <string name="ow_custom_hint">Or your own moment: when…</string>
+    <string name="ow_body_hint">Write what they’ll need to hear…</string>
+    <string name="ow_seal">Seal it</string>
+    <string name="ow_sealed">Sealed. It waits until %1$s decides it’s time.</string>
+    <string name="ow_waiting">Waiting for you</string>
+    <string name="ow_none">No sealed letters yet.</string>
+    <string name="ow_open_q">Open the one for “%1$s” now?</string>
+    <string name="ow_open">Open</string>
+    <string name="ow_not_yet">Not yet</string>
+    <string name="ow_opened">Opened</string>
+
+    <string name="bench_title">The Make-Up Bench</string>
+    <string name="bench_intro">Take a breath. Each of you writes a little, in private. Nothing shows until you’re both done.</string>
+    <string name="bench_felt">I felt…</string>
+    <string name="bench_need">What would help is…</string>
+    <string name="bench_your_turn">%1$s, your turn</string>
+    <string name="bench_reveal">Read them together</string>
+    <string name="bench_choose">What now?</string>
+    <string name="bench_hug">A hug</string>
+    <string name="bench_tea">A cup of tea</string>
+    <string name="bench_talk_later">Talk later</string>
+    <string name="bench_keep">Keep this in Our Story</string>
+    <string name="bench_done">Done</string>
+    <string name="bench_world_line">The cloud is gone.</string>
+    <string name="bench_talk_later_line">Later, then. With tea.</string>
+    <string name="bench_story">We found our way back</string>
+
+    <string name="pd_title">Phones down</string>
+    <string name="pd_body">Put your phones away and just be together. The little ones will keep you company.</string>
+    <string name="pd_minutes">%1$d minutes</string>
+    <string name="pd_start">Start</string>
+    <string name="pd_left">%1$s left</string>
+    <string name="pd_end_early">We’re done</string>
+    <string name="pd_finished">%1$d minutes, just us.</string>
+    <string name="pd_ended_early">That counts too.</string>
+    <string name="pd_story">%1$d minutes, just us</string>
+
+    <string name="reminder_anniversary_setting">A morning reminder on our anniversary</string>
+    <string name="reminder_monthiversary_setting">A little one every month on our day</string>
+    <string name="reminder_anniversary">Happy anniversary. Something to celebrate today.</string>
+    <string name="reminder_monthiversary">Another month together today.</string>
+
+    <string name="first_thank_you_jar">A jar full of thanks</string>
+    <string name="first_thank_you_jar_hint">Twenty little thank-yous, one at a time.</string>
+    <string name="first_phones_down">Just us</string>
+    <string name="first_phones_down_hint">Put the phones away together, all the way to the end.</string>
+    <string name="keepsake_thank_you_jar">A jar of thank-yous</string>
+    <string-array name="decider_eat">
+        <item>Noodles</item>
+        <item>Pizza</item>
+        <item>Dumplings</item>
+        <item>Something spicy</item>
+        <item>Breakfast for dinner</item>
+        <item>Soup and bread</item>
+        <item>Tacos</item>
+        <item>Curry</item>
+        <item>Sushi</item>
+        <item>Pasta</item>
+        <item>A picnic on the floor</item>
+        <item>Leftovers, lovingly</item>
+        <item>Burgers</item>
+        <item>Something we cook together</item>
+        <item>Fried rice</item>
+        <item>Toast and tea, nothing more</item>
+    </string-array>
+    <string-array name="decider_watch">
+        <item>A cozy animation</item>
+        <item>A romantic comedy</item>
+        <item>A documentary about animals</item>
+        <item>An old favorite we know by heart</item>
+        <item>Something scary, with a blanket</item>
+        <item>A mystery</item>
+        <item>A cooking show</item>
+        <item>A movie from the year we met</item>
+        <item>A musical</item>
+        <item>A short series in one evening</item>
+        <item>Something neither of us has heard of</item>
+        <item>A nature show with no talking</item>
+    </string-array>
+    <string-array name="decider_do">
+        <item>A walk around the block</item>
+        <item>A board game</item>
+        <item>Bake something</item>
+        <item>Build a blanket fort</item>
+        <item>Read side by side</item>
+        <item>A bath with music</item>
+        <item>Write each other a note</item>
+        <item>Look at old photos</item>
+        <item>Learn a dance from a video</item>
+        <item>Stargaze from the window</item>
+        <item>Tidy one drawer together, then cake</item>
+        <item>A puzzle</item>
+        <item>Call someone we miss, together</item>
+        <item>Plan a little trip</item>
+        <item>Draw each other</item>
+        <item>Early night with a podcast</item>
+    </string-array>
+    <string-array name="thank_you_chips">
+        <item>made coffee</item>
+        <item>did the dishes</item>
+        <item>listened to me</item>
+        <item>made me laugh</item>
+        <item>cooked for us</item>
+        <item>let me sleep in</item>
+        <item>remembered something small</item>
+        <item>held my hand when I needed it</item>
+        <item>fixed something</item>
+        <item>was patient with me</item>
+    </string-array>
+    <string-array name="open_when_occasions">
+        <item>when you miss me</item>
+        <item>when you can’t sleep</item>
+        <item>when we’ve argued</item>
+        <item>when you’re having a bad day</item>
+        <item>when you need to laugh</item>
+        <item>when you’re proud of yourself</item>
+    </string-array>
+    <string name="ow_letter_label">Open %1$s</string>
+
+    <!-- Plan 09 D: festivals -->
+    <string name="fest_blossom_picnic">Blossom Picnic</string>
+    <string name="fest_lantern_night">Lantern Night</string>
+    <string name="fest_gift_exchange">Gift Exchange</string>
+    <string name="fest_poster">%1$s in %2$d days. Mark the calendar!</string>
+    <string name="fest_poster_tomorrow">%1$s is tomorrow!</string>
+    <string name="fest_today">It’s %1$s today!</string>
+    <string name="fest_join">Join in</string>
+    <string name="fest_picnic_intro">A blanket under the blossoms. Each of you picks the flowers for the other’s crown, in secret.</string>
+    <string name="fest_picnic_pick">%1$s, pick the flowers for %2$s’s crown</string>
+    <string name="fest_picnic_reveal">%1$s picked %2$s for %3$s.</string>
+    <string name="fest_picnic_done">Wear them all day. A polaroid, maybe?</string>
+    <string name="fest_lantern_intro">At dusk, each of you writes a wish on a paper lantern. You let them go together. No one reads them, not even you, until next summer.</string>
+    <string name="fest_lantern_last_year">Last summer, %1$s wished:</string>
+    <string name="fest_lantern_write">%1$s, write your wish</string>
+    <string name="fest_lantern_hint">I wish…</string>
+    <string name="fest_lantern_release">Let them go</string>
+    <string name="fest_lantern_done">Two lanterns, drifting up. See you next summer.</string>
+    <string name="fest_gift_intro">A little tree, and a gift each, chosen in secret from your keepsakes. They stay wrapped until you open them together.</string>
+    <string name="fest_gift_pick">%1$s, choose a gift for %2$s</string>
+    <string name="fest_gift_handmade">A handmade card</string>
+    <string name="fest_gift_note_hint">Write a note to go with it…</string>
+    <string name="fest_gift_wrapped">Both gifts are under the tree.</string>
+    <string name="fest_gift_open">Open them together</string>
+    <string name="fest_gift_from">From %1$s: %2$s</string>
+    <string name="fest_gift_ribbon">Mochi made off with a ribbon!</string>
+    <string name="fest_story_picnic">Blossom Picnic: %1$s and %2$s</string>
+    <string name="fest_story_lantern">Lantern Night: two wishes, sealed for a year</string>
+    <string name="fest_story_gift">Gift Exchange: %1$s and %2$s</string>
+    <string name="fest_next">Next</string>
+    <string name="first_festival">Our first festival</string>
+    <string name="first_festival_hint">Watch the calendar: something is coming each season.</string>
+    <string name="every_festival">Every festival</string>
+    <string name="every_festival_hint">A picnic in spring, lanterns in summer, gifts in winter.</string>
+    <string name="keepsake_festival_picnic">A flower crown from the Blossom Picnic</string>
+    <string name="keepsake_festival_lantern">A paper lantern</string>
+    <string name="keepsake_festival_gift">A gift ribbon</string>
+    <string-array name="festival_flowers">
+        <item>forget-me-nots</item>
+        <item>lavender</item>
+        <item>sunflowers</item>
+        <item>tulips</item>
+        <item>daisies</item>
+        <item>roses</item>
+    </string-array>
+    <string name="fest_note_blossom_picnic">It’s the Blossom Picnic today! Bring your flowers.</string>
+    <string name="fest_note_lantern_night">It’s Lantern Night today. Come and make a wish together.</string>
+    <string name="fest_note_gift_exchange">It’s the Gift Exchange today! A little tree is waiting.</string>
+    <!-- Plan 09, H: the collection book -->
+    <string name="collection_book">Collection book</string>
+    <string name="collection_page_finds">Little finds</string>
+    <string name="collection_page_sea">Sea and shore</string>
+    <string name="collection_page_kitchen">Kitchen</string>
+    <string name="collection_page_garden">Garden</string>
+    <string name="collection_page_moments">Festivals and moments</string>
+    <string name="collection_found_count">Found %1$d of %2$d</string>
+    <string name="collection_mystery">???</string>
+    <string name="collection_not_yet">Not found yet</string>
+    <string name="collection_hint_spring">Only in spring</string>
+    <string name="collection_hint_summer">Only in summer</string>
+    <string name="collection_hint_autumn">Only in autumn</string>
+    <string name="collection_hint_winter">Only in winter</string>
+    <string name="collection_hint_night">Only at night</string>
+    <string name="collection_hint_rain">Only in the rain</string>
+    <string name="collection_hint_for_her">Something to find for her</string>
+    <string name="collection_hint_mystery">Something rare. Keep looking.</string>
+    <string name="collection_before_book">Found before the book began</string>
+    <string name="collection_first_by">%1$s found this first</string>
+    <string name="collection_first_for">%1$s found this first, for %2$s</string>
+    <string name="collection_first_together">You found this together</string>
+    <string name="collection_place_flower">in the meadow</string>
+    <string name="collection_place_tree">under the tree</string>
+    <string name="collection_place_kitchen">in the kitchen</string>
+    <string name="collection_place_home">at home</string>
+    <string name="collection_place_walk">on a walk</string>
+    <string name="collection_place_stall">at the momo stall</string>
+    <string name="collection_place_ride">on an evening ride</string>
+    <string name="collection_place_loft">in the loft</string>
+    <string name="collection_place_cafe">at the rainy cafe</string>
+    <string name="collection_place_sunroom">in the sunroom</string>
+    <string name="collection_place_campfire">by the campfire</string>
+    <string name="collection_place_pier">on the pier</string>
+    <string name="collection_when_morning">one morning</string>
+    <string name="collection_when_afternoon">one afternoon</string>
+    <string name="collection_when_sunset">at sunset</string>
+    <string name="collection_when_night">at night</string>
+    <string name="collection_weather_rain">in the rain</string>
+    <string name="collection_weather_snow">in the snow</string>
+    <string name="collection_weather_sakura">under the blossoms</string>
+    <string name="collection_weather_autumn">among falling leaves</string>
+    <string name="found_you">Found you</string>
+    <string name="found_you_names">%1$s and %2$s</string>
+    <string name="found_you_since">Found each other on %1$s</string>
+    <plurals name="found_you_days">
+        <item quantity="one">%1$d day of finding you</item>
+        <item quantity="other">%1$d days of finding you</item>
+    </plurals>
+    <string name="found_you_count">%1$d of %2$d little things found together</string>
+    <string name="found_you_next">Find %1$d more together to read the next line.</string>
+    <string-array name="found_you_lines">
+        <item>Of everything in this little book, you were the first thing I found.</item>
+        <item>I wasn't looking for anything. Then there you were.</item>
+        <item>Every shell and every star is lovelier because I found it next to you.</item>
+        <item>Some things you find once. You, I find again every morning.</item>
+        <item>If I ever lose my way, I will still find you. I always do.</item>
+        <item>All the treasures in the sea, and I would still choose you.</item>
+        <item>The book is full now. My heart was full long before it.</item>
+    </string-array>
+    <!-- Plan 10, A: sharing what's in your hand -->
+    <string name="share_sip">Want a sip?</string>
+    <string name="share_look">Here, look at this.</string>
+    <!-- Plan 10, D: the Friday fox -->
+    <string name="fox_arrives">A little fox trots in with a ball. It’s Friday!</string>
+    <string name="fox_leaves">The fox picks up its ball and trots home. See you next Friday.</string>
+    <string name="fox_ball_left">The fox left its ball in the grass. It waited for you all Friday.</string>
+    <string name="keepsake_fox_visit">The Friday fox</string>
+    <string name="keepsake_fox_ball">The ball the fox left you</string>
+    <string name="collection_hint_friday">Only on Fridays</string>
+    <!-- Plan 10, E: our pets -->
+    <string name="our_pets">Our pets</string>
+    <string name="our_pets_sub">Who lives with you</string>
+    <string name="our_pets_entry">Our pets</string>
+    <string name="our_pets_entry_sub">Mochi and the friends you meet</string>
+    <string name="our_pets_met">%1$d of %2$d met</string>
+    <string name="pets_lives_with_you">Lives with you</string>
+    <string name="pets_choose">Live with us</string>
+    <string name="pets_come_home">Come home</string>
+    <string name="pets_sleepover">%1$s is on a sleepover at Grandpa Bao’s.</string>
+    <string name="pet_about_cat">Purrs, rolls over for belly rubs, and gives slow blinks.</string>
+    <string name="pet_about_puppy">Boba from the cafe. Wags his whole self and loves a belly rub.</string>
+    <string name="pet_about_bunny">Clover hops everywhere, and jumps for joy when she’s happy.</string>
+    <string name="pet_about_fox">Ember, the Friday fox. Plays with its ball and sleeps with its tail over its nose.</string>
+    <string name="pet_about_hedgehog">Hazel is shy: one tap and she’s a prickly little ball.</string>
+    <string name="pet_about_duck">Puddle never goes anywhere without her three ducklings.</string>
+    <string name="pet_about_owl">Olive naps all day and is wide awake at night.</string>
+    <string name="pet_hint_puppy">Pet the cafe pup on three different days.</string>
+    <string name="pet_hint_bunny">Look in the meadow on a fair day.</string>
+    <string name="pet_hint_fox">Someone who comes on Fridays might want to stay.</string>
+    <string name="pet_hint_hedgehog">Under the tree, when the leaves turn or the sun goes down.</string>
+    <string name="pet_hint_duck">On the walk, in the rain.</string>
+    <string name="pet_hint_owl">Up on the hill, at night.</string>
+    <string name="pet_visitor_rustle">Something is rustling nearby…</string>
+    <string name="pet_met">You met %1$s! %1$s can live with you now, in Our pets.</string>
+    <string name="pet_met_fox">The Friday fox doesn’t want to go home. Ember can live with you now, in Our pets.</string>
+    <string name="pet_met_puppy">Boba wants to come home with you! He can live with you now, in Our pets.</string>
+    <string name="pet_puppy_happy">%1$s wags his whole body!</string>
+    <string name="pet_puppy_belly">%1$s flops over for a belly rub.</string>
+    <string name="pet_puppy_play">%1$s bounces about, ready to play!</string>
+    <string name="pet_puppy_sleep">%1$s curls up for a nap.</string>
+    <string name="pet_bunny_happy">%1$s twitches her nose at you.</string>
+    <string name="pet_bunny_play">%1$s jumps for joy!</string>
+    <string name="pet_bunny_sleep">%1$s tucks her ears down for a nap.</string>
+    <string name="pet_fox_happy">%1$s sits up, ears pricked.</string>
+    <string name="pet_fox_play">%1$s pounces on its ball!</string>
+    <string name="pet_fox_sleep">%1$s curls up, tail over its nose.</string>
+    <string name="pet_hedgehog_happy">%1$s peeks out and sniffs the air.</string>
+    <string name="pet_hedgehog_play">%1$s rolls about in a happy little ball.</string>
+    <string name="pet_hedgehog_curls">%1$s curls into a prickly little ball!</string>
+    <string name="pet_duck_happy">%1$s quacks hello, and the ducklings do too.</string>
+    <string name="pet_duck_play">%1$s flaps her wings and the ducklings scatter!</string>
+    <string name="pet_duck_sleep">%1$s tucks her head in, ducklings all around her.</string>
+    <string name="pet_owl_wakes">%1$s opens one eye and hoots softly.</string>
+    <string name="pet_owl_play">%1$s flutters up and down!</string>
+    <string name="pet_owl_sleep">%1$s closes her eyes for a daytime nap.</string>
+    <!-- Plan 09, I: the friends' routines, likes and secrets -->
+    <string name="leo_after_hours">Leo: ’We’re closed, but stay as long as you like. I’ll keep the lamps on.’</string>
+    <string name="bao_tea_time">Grandpa Bao: ’Four o’clock. Tea first, fish later.’</string>
+    <string name="gift_bao_tea">Grandpa Bao: ’Tea! Just the way my Mei used to make it.’ He holds the cup in both hands.</string>
+    <string name="gift_bao_boot">Grandpa Bao laughs until he wheezes: ’So THAT’s where my boot went!’</string>
+    <string name="gift_leo_pie">Leo: ’A harvest pie? For me? It’s going on the menu, and I’m naming it after you two.’</string>
+    <string name="gift_pip_fish">Pip gulps the fish down whole and does a proud little dance on the rail.</string>
+    <string name="secret_close">Thank you</string>
+    <string name="secret_bao_title">Bao’s old letter</string>
+    <string name="secret_bao_intro">Bao takes a folded, yellowed letter out of his coat. ’I wrote it the summer I met her. Never sent it. Read it, if you like.’</string>
+    <string name="secret_bao_letter">Dear Mei,\n\nI caught nothing today. I spent the whole morning watching you sell plums by the harbour instead, so that is your fault.\n\nTomorrow I will buy a plum and say something clever. If I say nothing clever, I will buy another plum.\n\nYours, already,\nBao</string>
+    <string name="secret_leo_title">Leo’s sketchbook</string>
+    <string name="secret_leo_intro">Leo slides a battered sketchbook across the counter, a little shy. ’Don’t laugh. I’ve been drawing you two since your first coffee.’</string>
+    <string name="secret_leo_caption">’%1$s and %2$s, the table by the window. Every rainy day.’ – Leo</string>
+    <string name="secret_pip_title">Pip’s treasure</string>
+    <string name="secret_pip_intro">Pip hops down to the third board of the pier and pecks at it until it lifts. Underneath is his whole treasure.</string>
+    <string name="secret_pip_list">A bottle cap, a silver spoon, a blue button, a ring of keys nobody missed, and a small heart-shaped stone, which he nudges towards you.</string>
+    <string name="keepsake_secret_bao">Bao’s letter to Mei</string>
+    <string name="keepsake_secret_leo">A page of Leo’s sketchbook</string>
+    <string name="keepsake_secret_pip">Pip’s heart-shaped stone</string>
+    <string name="collection_hint_friend">A gift they love opens it</string>
+    <!-- Plan 11: visitors -->
+    <string name="painter_sets_up">A street painter sets up an easel and looks over at you two.</string>
+    <string name="painter_hello">The painter: ’Don’t mind me. Just be yourselves.’</string>
+    <string name="painter_wip">The painter: ’Hold still… there. That’s you two.’</string>
+    <string name="painter_done">The painter turns the canvas round: it’s the two of you, just as you are. It’ll hang in the loft.</string>
+    <string name="painting_title">A painting of you</string>
+    <string name="painting_of">%1$s and %2$s, by the street painter</string>
+    <string name="painting_caption">Painted on %1$s</string>
+    <string name="painting_older">Older</string>
+    <string name="painting_newer">Newer</string>
+    <string name="painting_count">%1$d of %2$d</string>
+    <string name="old_couple_arrive">An old couple strolls along the pier and sits on the bench: Billionaire and The Great.</string>
+    <string name="old_couple_line_1">Billionaire: ’Richest man on this pier. Ask me why.’ He looks at The Great.</string>
+    <string name="old_couple_line_2">The Great: ’Fifty years. He still steals my fries.’</string>
+    <string name="old_couple_line_3">Billionaire: ’I proposed right there. She said ’maybe’.’</string>
+    <string name="old_couple_line_4">The Great: ’Don’t wait for a reason. Hold her hand.’</string>
+    <string name="old_couple_line_5">Billionaire: ’Every morning I still bring her tea. Every morning she says it’s too sweet.’</string>
+    <string name="old_couple_elegance">The Great: ’Elegance is the only beauty that never fades.’</string>
+    <string name="old_couple_note_left">Billionaire and The Great stroll off arm in arm. They’ve left something on the bench, under a pebble.</string>
+    <string name="old_couple_note_title">A note under a pebble</string>
+    <string name="old_couple_note_intro">Folded small, in careful old handwriting:</string>
+    <string name="old_couple_note_text">For the two of you, from the two of us.</string>
+    <string name="old_couple_note_signed">Happy anniversary. B. and G.</string>
+    <string name="keepsake_visitor_painting">A painting of you two</string>
+    <string name="keepsake_visitor_old_couple">Billionaire and The Great</string>
+    <string name="keepsake_visitor_note">Their note under a pebble</string>
+    <string name="collection_hint_painter">A painter, some sunny day</string>
+    <string name="collection_hint_pier_evening">On the pier, as the sun goes down</string>
+    <string name="collection_hint_anniversary">On your anniversary</string>
+    <string name="pet_trick">%1$s shows off a little trick!</string>
+</resources>

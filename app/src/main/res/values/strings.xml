@@ -1,0 +1,32 @@
+<resources>
+    <string name="app_name">Tiny Us</string>
+    <string name="widget_description">A cozy pixel window into your Tiny Us world</string>
+
+
+    <!-- Make Us (avatar customizer) -->
+
+
+    <!-- Privacy lock -->
+
+
+    <!-- Backup & Restore -->
+
+
+    <!-- Discreet mode -->
+    <string name="discreet_app_name">Journal</string>
+    <!-- UI text moved out of the code (tools/i18n/extract_ui_strings.py) -->
+    <string name="ui_tiny_us">Tiny Us</string>
+
+    <!-- Text built from names and numbers (plan 06, F1) -->
+    <string name="widget_featured_names">علی &amp; حانیه</string>
+    <string name="widget_mood">Mood: %1$s</string>
+    <string name="widget_status_default">Quiet peaceful moments together.</string>
+    <string name="widget_scene_description">%1$s and %2$s: %3$s</string>
+
+
+
+
+
+
+
+</resources>

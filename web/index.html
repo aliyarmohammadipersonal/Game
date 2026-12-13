@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#2a2140" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Tiny Us" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+  <title>Tiny Us — دنیای کوچیک ما</title>
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene"></canvas>
+
+    <header id="topbar">
+      <div class="title">Tiny Us</div>
+      <div id="moment" class="moment">یه لحظه‌ی کوچیک برای دوتا…</div>
+    </header>
+
+    <div id="toast" class="toast"></div>
+
+    <footer id="toolbar">
+      <button class="tool" data-act="note" aria-label="یادداشت">💌<span>یادداشت</span></button>
+      <button class="tool" data-act="story" aria-label="داستان ما">📖<span>داستان</span></button>
+      <button class="tool" data-act="birthday" aria-label="تولد">🎂<span>تولد</span></button>
+      <button class="tool" data-act="about" aria-label="درباره">💡<span>درباره</span></button>
+    </footer>
+
+    <!-- Modal -->
+    <div id="modal" class="modal hidden">
+      <div class="sheet">
+        <button id="modalClose" class="close" aria-label="بستن">✕</button>
+        <h2 id="modalTitle">—</h2>
+        <div id="modalBody" class="body"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
