@@ -1,0 +1,204 @@
+name: Tiny Us iOS Build & IPA Package
+
+on:
+  workflow_dispatch:
+  # Builds iOS work branches on every push, and any pull request that touches iOS or shared code.
+  # Master is built too: a branch can only restore caches saved on itself or on master, so this
+  # keeps a warm cache for every new branch's first build.
+  push:
+    branches: [ 'ios/**', 'master' ]
+    paths:
+      - 'iosApp/**'
+      - 'shared/**'
+      - 'app/src/main/res/raw/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - '.github/workflows/ios.yml'
+      - '.github/scripts/report_build_errors.py'
+  pull_request:
+    paths:
+      - 'iosApp/**'
+      - 'shared/**'
+      - 'app/src/main/res/raw/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - '.github/workflows/ios.yml'
+      - '.github/scripts/report_build_errors.py'
+
+concurrency:
+  group: ios-${{ github.event_name }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+# Two jobs side by side: the simulator tests (about 5 minutes) no longer wait in line before the
+# device build, whose optimized Kotlin/Native link is most of the run.
+jobs:
+  test-ios:
+    # An ios/** branch is already built by its push; skip the duplicate pull_request run.
+    if: github.event_name != 'pull_request' || !startsWith(github.head_ref, 'ios/')
+    runs-on: macos-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      # v3 used GitHub's retired cache service (every restore failed with 400, so each run started
+      # cold). The open-source "basic" provider caches Gradle's dependencies and build cache.
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      # Kotlin/Native's compiler and Apple platform libraries (about 1 GB), downloaded on each run otherwise.
+      - name: Cache Kotlin/Native toolchain
+        uses: actions/cache@v5
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: konan-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Ensure gradlew is executable
+        run: chmod +x gradlew
+
+      - name: Configure Android SDK Location
+        run: echo "sdk.dir=${ANDROID_HOME:-$ANDROID_SDK_ROOT}" > local.properties
+
+      - name: Show toolchain
+        run: |
+          mkdir -p build-logs
+          sw_vers
+          xcodebuild -version
+
+      - name: Verify Privacy & Safeguards
+        run: |
+          set -o pipefail
+          ./gradlew verifyNoUnauthorizedNetworkingOrAnalytics 2>&1 | tee build-logs/gradle-privacy.log
+
+      - name: Run Shared iOS Unit Tests
+        run: |
+          set -o pipefail
+          ./gradlew :shared:iosSimulatorArm64Test 2>&1 | tee build-logs/gradle-ios-tests.log
+
+      # Job logs need a GitHub login, but annotations are public: surface compiler errors there.
+      - name: Report build errors
+        if: failure()
+        run: python3 .github/scripts/report_build_errors.py build-logs
+
+      - name: Upload Build Logs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ios-test-logs
+          path: build-logs/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  build-ios:
+    # An ios/** branch is already built by its push; skip the duplicate pull_request run.
+    if: github.event_name != 'pull_request' || !startsWith(github.head_ref, 'ios/')
+    runs-on: macos-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      # v3 used GitHub's retired cache service (every restore failed with 400, so each run started
+      # cold). The open-source "basic" provider caches Gradle's dependencies and build cache.
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      # Kotlin/Native's compiler and Apple platform libraries (about 1 GB), downloaded on each run otherwise.
+      - name: Cache Kotlin/Native toolchain
+        uses: actions/cache@v5
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: konan-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Ensure gradlew is executable
+        run: chmod +x gradlew
+
+      - name: Configure Android SDK Location
+        run: echo "sdk.dir=${ANDROID_HOME:-$ANDROID_SDK_ROOT}" > local.properties
+
+      - name: Show toolchain
+        run: |
+          mkdir -p build-logs
+          sw_vers
+          xcodebuild -version
+
+      - name: Precompile Shared iOS Framework
+        run: |
+          set -o pipefail
+          ./gradlew :shared:linkReleaseFrameworkIosArm64 2>&1 | tee build-logs/gradle-frameworks.log
+
+      - name: Archive iOS App for Device
+        run: |
+          set -o pipefail
+          xcodebuild -project iosApp/iosApp.xcodeproj \
+                     -scheme iosApp \
+                     -configuration Release \
+                     -destination 'generic/platform=iOS' \
+                     -archivePath build/iosApp.xcarchive \
+                     ARCHS=arm64 \
+                     ONLY_ACTIVE_ARCH=YES \
+                     JAVA_HOME="$JAVA_HOME" \
+                     -IDEBuildingContinueBuildingAfterErrors=YES \
+                     OTHER_SWIFT_FLAGS='$(inherited) -continue-building-after-errors' \
+                     archive \
+                     CODE_SIGNING_ALLOWED=NO \
+                     CODE_SIGNING_REQUIRED=NO 2>&1 | tee build-logs/xcodebuild-archive.log
+
+      - name: Package Unsigned IPA
+        run: |
+          mkdir -p Payload
+          cp -r build/iosApp.xcarchive/Products/Applications/iosApp.app Payload/
+          zip -r TinyUs-iOS-unsigned.ipa Payload
+
+      # Public proof (annotations need no login) that the widget extension is packed into the app.
+      - name: Check the widget is inside the app
+        run: |
+          appex=Payload/iosApp.app/PlugIns/TinyUsWidget.appex
+          if [ ! -d "$appex" ]; then echo "::error::The widget extension is missing from the app"; exit 1; fi
+          id=$(plutil -extract CFBundleIdentifier raw "$appex/Info.plist")
+          exe=$(plutil -extract CFBundleExecutable raw "$appex/Info.plist")
+          point=$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$appex/Info.plist")
+          minos=$(plutil -extract MinimumOSVersion raw "$appex/Info.plist")
+          test -f "$appex/$exe" || { echo "::error::The widget's executable $exe is missing"; exit 1; }
+          echo "::notice::Widget inside the app: $id ($point, iOS $minos+), executable $exe, $(du -sh "$appex" | cut -f1)"
+
+      - name: Upload iOS IPA Artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: TinyUs-iOS-unsigned
+          path: TinyUs-iOS-unsigned.ipa
+          retention-days: 14
+
+      # Job logs need a GitHub login, but annotations are public: surface compiler errors there.
+      - name: Report build errors
+        if: failure()
+        run: python3 .github/scripts/report_build_errors.py build-logs
+
+      - name: Upload Build Logs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ios-build-logs
+          path: build-logs/
+          if-no-files-found: ignore
+          retention-days: 7

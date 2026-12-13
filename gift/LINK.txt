@@ -1,7 +1,0 @@
-لینک بازی: https://aliyarmohammadipersonal.github.io/Game/
-  ⚠️ نیاز به یک‌بار فعال‌سازی: https://github.com/aliyarmohammadipersonal/Game/settings/pages
-     → Source را روی GitHub Actions بذار
-
-فایل آفلاین: دنیای-الهام.html  (کامپیوتر و اندروید بله — آیفون/Safari نه)
-
-راه بدون هیچ تنظیمی: https://app.netlify.com/drop → پوشهٔ gift/ را بنداز

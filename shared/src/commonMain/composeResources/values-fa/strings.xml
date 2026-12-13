@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="avatar_title">شخصی‌سازی ما</string>
+    <string name="avatar_entry">شخصی‌سازی ما — ظاهر و مو</string>
+    <string name="avatar_species">نوع کاراکتر</string>
+    <string name="avatar_species_human">انسان</string>
+    <string name="avatar_species_black_cat">گربهٔ مشکی</string>
+    <string name="avatar_species_white_cat">گربهٔ سفید</string>
+</resources>
